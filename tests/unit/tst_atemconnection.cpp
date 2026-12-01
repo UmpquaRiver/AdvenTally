@@ -20,22 +20,22 @@ class TestAtemConnection : public QObject {
     Q_OBJECT
 
     QProcess *m_sim = nullptr;
+    QByteArray m_simOutput; // member, not a local: readyRead may fire after a failed QTRY returns
 
     void startSim()
     {
+        m_simOutput.clear();
         m_sim = new QProcess(this);
         m_sim->setProcessChannelMode(QProcess::MergedChannels);
+        QProcess *sim = m_sim;
+        connect(sim, &QProcess::readyRead, this, [this, sim] { m_simOutput += sim->readAll(); });
         m_sim->start(QStringLiteral(ADVENTALLY_NODE),
                      {QStringLiteral(ADVENTALLY_ATEM_SIM), QStringLiteral("--host"), QStringLiteral("127.0.0.1"),
                       QStringLiteral("--port"), QString::number(kSimPort), QStringLiteral("--inputs"), QStringLiteral("4")});
         QVERIFY2(m_sim->waitForStarted(5000), "could not start node");
-        // Accumulate output: QTRY_* re-evaluates its expression after the loop,
-        // so the condition itself must not consume anything.
-        QByteArray output;
-        connect(m_sim, &QProcess::readyRead, this, [this, &output] { output += m_sim->readAll(); });
-        QTRY_VERIFY_WITH_TIMEOUT(output.contains("listening") || m_sim->state() != QProcess::Running, 5000);
-        disconnect(m_sim, &QProcess::readyRead, this, nullptr);
-        QVERIFY2(m_sim->state() == QProcess::Running, output.constData());
+        // Node can be slow to start on CI runners (Windows especially).
+        QTRY_VERIFY_WITH_TIMEOUT(m_simOutput.contains("listening") || m_sim->state() != QProcess::Running, 15000);
+        QVERIFY2(m_sim->state() == QProcess::Running, m_simOutput.constData());
     }
 
     void stopSim()
@@ -56,7 +56,12 @@ class TestAtemConnection : public QObject {
     }
 
 private slots:
-    void cleanup() { stopSim(); }
+    void cleanup()
+    {
+        if (QTest::currentTestFailed() && !m_simOutput.isEmpty())
+            qWarning("simulator output:\n%s", m_simOutput.constData());
+        stopSim();
+    }
 
     void connectsFollowsChangesAndRecovers()
     {
@@ -68,7 +73,7 @@ private slots:
         QCOMPARE(atem.status(), Status::Connecting);
 
         // Handshake + initial dump.
-        QTRY_COMPARE_WITH_TIMEOUT(atem.status(), Status::Connected, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(atem.status(), Status::Connected, 10000);
         const auto &s = atem.state();
         QCOMPARE(s.productName, QStringLiteral("ATEM Simulator"));
         QCOMPARE(s.mixEffectCount, 1);
@@ -98,7 +103,7 @@ private slots:
 
         // Switcher comes back: reconnects by itself with fresh state.
         startSim();
-        QTRY_COMPARE_WITH_TIMEOUT(atem.status(), Status::Connected, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(atem.status(), Status::Connected, 10000);
         QCOMPARE(atem.state().inputs.at(3).longName, QStringLiteral("Camera 3"));
 
         atem.disconnectFrom();

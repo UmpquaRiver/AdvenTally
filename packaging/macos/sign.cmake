@@ -10,10 +10,17 @@ if(NOT _identity)
     set(_identity "-")
 endif()
 
-file(GLOB _apps LIST_DIRECTORIES true "${CPACK_TEMPORARY_INSTALL_DIRECTORY}/*.app"
-                                      "${CPACK_TEMPORARY_INSTALL_DIRECTORY}/*/*.app")
+# Sign exactly our bundle. Never glob: the DMG staging folder also holds the
+# "Applications" symlink, and a glob would follow it into /Applications.
+set(_apps "")
+foreach(_candidate "${CPACK_TEMPORARY_INSTALL_DIRECTORY}/AdvenTally.app"
+                   "${CPACK_TEMPORARY_INSTALL_DIRECTORY}/ALL_IN_ONE/AdvenTally.app")
+    if(IS_DIRECTORY "${_candidate}" AND NOT IS_SYMLINK "${_candidate}")
+        list(APPEND _apps "${_candidate}")
+    endif()
+endforeach()
 if(NOT _apps)
-    message(FATAL_ERROR "sign.cmake: no .app found under ${CPACK_TEMPORARY_INSTALL_DIRECTORY}")
+    message(FATAL_ERROR "sign.cmake: AdvenTally.app not found under ${CPACK_TEMPORARY_INSTALL_DIRECTORY}")
 endif()
 
 foreach(_app IN LISTS _apps)

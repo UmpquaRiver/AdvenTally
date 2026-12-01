@@ -2,7 +2,7 @@
 # src/app/CMakeLists.txt registers (windeployqt / macdeployqt / Linux deploy).
 #   Windows : ZIP (installer arrives in Phase 2)
 #   macOS   : DMG (DragNDrop)
-#   Linux   : TGZ  (AppImage is built in CI with linuxdeploy)
+#   Linux   : TGZ  (AppImage arrives in Phase 2)
 set(CPACK_PACKAGE_NAME "AdvenTally")
 set(CPACK_PACKAGE_VENDOR "AdvenTally contributors")
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
@@ -20,12 +20,7 @@ elseif(APPLE)
     set(CPACK_DMG_VOLUME_NAME "AdvenTally")
     # Sign after the Qt deploy step and before the DMG is built.
     set(CPACK_PRE_BUILD_SCRIPTS "${CMAKE_SOURCE_DIR}/packaging/macos/sign.cmake")
-    # "Drag AdvenTally to Applications" shortcut inside the DMG.
-    install(CODE [[
-        if(CMAKE_INSTALL_PREFIX MATCHES "_CPack_Packages")
-            execute_process(COMMAND ln -sfn /Applications "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/Applications")
-        endif()
-    ]])
+    # DragNDrop adds the "drag to Applications" symlink itself.
 else()
     set(CPACK_GENERATOR "TGZ")
     set(CPACK_SYSTEM_NAME "linux-${CMAKE_SYSTEM_PROCESSOR}")
