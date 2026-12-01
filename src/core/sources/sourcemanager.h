@@ -9,6 +9,9 @@
 #include <QPointer>
 #include <QTimer>
 
+#include <functional>
+#include <memory>
+
 class QThread;
 
 namespace adv {
@@ -29,8 +32,13 @@ public:
     static constexpr int kPingIntervalMs = 1000;
     static constexpr int kUnresponsiveMs = 5000;
 
+    using Factory = std::function<std::unique_ptr<SourceAdapter>(const QString &type)>;
+
     explicit SourceManager(QObject *parent = nullptr);
     ~SourceManager() override;
+
+    /** Replace the adapter factory (tests). Default: createSourceAdapter(). */
+    void setFactory(Factory factory) { m_factory = std::move(factory); }
 
     /** Start, restart or stop adapters so they match this list. */
     void setSources(const QList<SourceConfig> &sources);
@@ -66,6 +74,7 @@ private:
     QHash<QString, Runner> m_runners;
     QTimer m_watchdog;
     quint64 m_nextGeneration = 1;
+    Factory m_factory;
 };
 
 } // namespace adv

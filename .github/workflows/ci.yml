@@ -17,7 +17,7 @@ env:
 jobs:
   # ---------------------------------------------------------------------------
   # Web-remote protocol contract, against the v1 Node server.
-  # (Phase 1 adds the same suite against the C++ core.)
+  # (The build jobs run the same suite against the C++ core.)
   # ---------------------------------------------------------------------------
   contract:
     name: Contract tests (v1 server)
@@ -77,6 +77,11 @@ jobs:
       - name: Install Ninja
         run: python -m pip install ninja
 
+      # Node runs the ATEM simulator (integration tests) and the contract suite.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Linux build dependencies
         if: runner.os == 'Linux'
         run: |
@@ -99,6 +104,18 @@ jobs:
 
       - name: Unit tests
         run: ctest --preset release
+
+      # The unchanged web-remote protocol suite, against the C++ core.
+      - name: Contract tests (C++ core)
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Windows) exe=build/release/src/app/AdvenTally.exe ;;
+            macOS)   exe=build/release/src/app/AdvenTally.app/Contents/MacOS/AdvenTally ;;
+            *)       exe=build/release/src/app/AdvenTally ;;
+          esac
+          export ADVENTALLY_TARGET=core ADVENTALLY_CORE_BIN="$PWD/$exe"
+          cd tests/contract && npm test
 
       - name: Smoke test (build tree)
         shell: bash
@@ -197,3 +214,11 @@ jobs:
       - run: cmake --preset asan
       - run: cmake --build --preset asan
       - run: ctest --preset asan
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Contract tests (C++ core, ASan)
+        run: cd tests/contract && npm test
+        env:
+          ADVENTALLY_TARGET: core
+          ADVENTALLY_CORE_BIN: ${{ github.workspace }}/build/asan/src/app/AdvenTally

@@ -87,7 +87,7 @@ void SourceManager::restartAll()
 
 void SourceManager::startRunner(const SourceConfig &config)
 {
-    auto adapter = createSourceAdapter(config.type);
+    auto adapter = m_factory ? m_factory(config.type) : createSourceAdapter(config.type);
     if (!adapter) {
         setStatus(config.id, SourceStatus::Failed, u"Unknown source type \"%1\""_s.arg(config.type));
         return;

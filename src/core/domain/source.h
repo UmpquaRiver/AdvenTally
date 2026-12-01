@@ -59,7 +59,7 @@ struct SourceState {
     SourceTally tally; ///< meaningful only while Connected
 };
 
-[[nodiscard]] inline QString toString(SourceStatus s)
+[[nodiscard]] inline QString statusName(SourceStatus s)
 {
     switch (s) {
     case SourceStatus::Disabled: return QStringLiteral("disabled");

@@ -65,6 +65,15 @@
     #single.program { background: #d40000; }
     #single.preview { background: #119a11; }
     #single.off     { background: #1b1b1b; }
+    /* 2.0: switcher not connected. Never looks like "safe to move". */
+    #single.unknown, .tile.unknown {
+      background: repeating-linear-gradient(45deg, #2a2a2a 0 18px, #383838 18px 36px);
+    }
+    #single.unknown .statetext { color: #c9c9c9; }
+    .tile.unknown { color: #c9c9c9; }
+    /* 2.0: heartbeat lost or socket closed: grey out stale tally. */
+    body.no-signal #single, body.no-signal #grid { filter: grayscale(1) brightness(0.45); }
+    body.no-signal #offline { display: block !important; font-size: 4vw; padding: 1.5vh; background: #a00000; }
 
     #single .camname {
       color: #fff;
@@ -427,7 +436,7 @@
 
   <div id="grid"></div>
 
-  <div id="offline">Connection lost - reconnecting…</div>
+  <div id="offline">NO SIGNAL – tally not current, reconnecting…</div>
 
   <div id="chatSheet">
     <div id="chatHandle" role="button" aria-expanded="false" aria-controls="chatBody">
@@ -444,6 +453,7 @@
     </div>
   </div>
 
+  <script src="heartbeat.js"></script>
   <script src="tally.js"></script>
 </body>
 </html>

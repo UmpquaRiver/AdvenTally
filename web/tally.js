@@ -2,7 +2,7 @@
 (() => {
   const $ = (id) => document.getElementById(id)
 
-  const STATE_LABEL = { program: 'LIVE', preview: 'STANDBY', off: 'OFF' }
+  const STATE_LABEL = { program: 'LIVE', preview: 'STANDBY', off: 'OFF', unknown: 'NO TALLY' }
   const STALE_MS = 60_000
 
   let cameras = []        // [{ input, name, state }]
@@ -17,10 +17,14 @@
   function connect () {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws'
     ws = new WebSocket(`${proto}://${location.host}`)
-    ws.onopen = () => { $('offline').style.display = 'none' }
+    ws.onopen = () => {
+      $('offline').style.display = 'none'
+      window.AdvV2?.onOpen(ws)
+    }
     ws.onmessage = (ev) => {
       let msg
       try { msg = JSON.parse(ev.data) } catch { return }
+      if (window.AdvV2?.onMessage(msg)) return
       if (msg.type === 'tally') {
         cameras = msg.cameras
         transition = !!msg.transition
@@ -60,6 +64,7 @@
     }
     ws.onclose = () => {
       $('offline').style.display = 'block'
+      window.AdvV2?.onClose()
       setTimeout(connect, 1500)
     }
     ws.onerror = () => { try { ws.close() } catch { /* ignore */ } }
@@ -95,6 +100,7 @@
   $('view').onchange = (e) => {
     selection = e.target.value
     localStorage.setItem('tallyView', selection)
+    window.AdvV2?.setStation(selection)
     render()
   }
 
@@ -443,7 +449,7 @@
       if (queue.length) sMsg.appendChild(buildOverlayEl(queue[0], cam.input, 'msgcard'))
     }
 
-    const themeColor = { program: '#d40000', preview: '#119a11', off: '#1b1b1b' }[cam.state]
+    const themeColor = { program: '#d40000', preview: '#119a11', off: '#1b1b1b', unknown: '#2a2a2a' }[cam.state] || '#1b1b1b'
     document.querySelector('meta[name=theme-color]').content = themeColor
   }
 
