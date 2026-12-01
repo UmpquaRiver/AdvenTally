@@ -100,13 +100,31 @@ jobs:
         run: cmake --preset release ${{ matrix.cmake_extra }}
 
       - name: Build
+        id: build
         run: cmake --build --preset release
 
       - name: Unit tests
         run: ctest --preset release
 
+      # Re-run failing Qt tests with their log written to a file, so a test
+      # that crashes or loses its console output can still be diagnosed.
+      - name: Diagnose failing unit tests
+        if: failure() && steps.build.outcome == 'success'
+        shell: bash
+        run: |
+          failed=build/release/Testing/Temporary/LastTestsFailed.log
+          [ -f "$failed" ] || exit 0
+          for name in $(cut -d: -f2 "$failed"); do
+            exe=$(find build/release/tests -name "$name" -o -name "$name.exe" | head -1)
+            echo "::group::$name"
+            "$exe" -v2 -o "$name.log,txt" || echo "exit code $?"
+            cat "$name.log" || true
+            echo "::endgroup::"
+          done
+
       # The unchanged web-remote protocol suite, against the C++ core.
       - name: Contract tests (C++ core)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: bash
         run: |
           case "$RUNNER_OS" in
