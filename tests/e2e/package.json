@@ -1,0 +1,12 @@
+{
+  "name": "adventally-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Drives the real web remote in browsers against the C++ core (Playwright).",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

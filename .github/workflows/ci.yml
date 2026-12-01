@@ -135,6 +135,27 @@ jobs:
           export ADVENTALLY_TARGET=core ADVENTALLY_CORE_BIN="$PWD/$exe"
           cd tests/contract && npm test
 
+      # The real web remote in Chromium and WebKit (Safari's engine).
+      - name: E2E tests (web remote in browsers)
+        if: ${{ runner.os == 'Linux' && !cancelled() && steps.build.outcome == 'success' }}
+        shell: bash
+        env:
+          ADVENTALLY_CORE_BIN: ${{ github.workspace }}/build/release/src/app/AdvenTally
+          E2E_BROWSERS: chromium,webkit
+        run: |
+          cd tests/e2e
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium webkit
+          npx playwright test
+
+      - name: Upload E2E report
+        if: ${{ failure() && runner.os == 'Linux' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: tests/e2e/playwright-report
+          if-no-files-found: ignore
+
       - name: Smoke test (build tree)
         shell: bash
         env:

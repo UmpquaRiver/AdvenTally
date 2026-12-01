@@ -135,13 +135,6 @@ v1 accepted these from **any** client, so any phone on the network could reconfi
 | `{ "type":"sendChat", "from":"controller", "camera":"all"\|"3", "text":"…" }` | send an admin message |
 | `{ "type":"clearChat" }` | clear chat history |
 
-## Planned v2 additions
+## v2 additions
 
-v2 is negotiated by the client sending `hello`, and is fully additive. See `docs/overhaul-plan.md` §4.2 for the planned messages:
-
-- `hello`
-- `hb` (heartbeat)
-- `station`
-- `audio.ready`
-- `talk.state`
-- `rtc.offer`, `rtc.answer`, `rtc.ice`
+v2 is negotiated by the client sending `hello`, and is fully additive. See [`protocol-v2.md`](protocol-v2.md).

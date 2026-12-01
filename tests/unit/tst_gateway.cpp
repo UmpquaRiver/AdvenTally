@@ -3,6 +3,7 @@
 
 #include <QJsonDocument>
 #include <QNetworkAccessManager>
+#include <QNetworkProxy>
 #include <QNetworkReply>
 #include <QSignalSpy>
 #include <QTest>
@@ -20,6 +21,8 @@ struct Remote {
 
     explicit Remote(quint16 port)
     {
+        // Local only. On Windows a system proxy lookup (WPAD) can stall for seconds.
+        ws.setProxy(QNetworkProxy::NoProxy);
         QObject::connect(&ws, &QWebSocket::textMessageReceived, &ws, [this](const QString &t) {
             messages.append(QJsonDocument::fromJson(t.toUtf8()).object());
         });
@@ -44,6 +47,7 @@ class TestGateway : public QObject {
     int httpStatus(const QString &path, QByteArray *contentType = nullptr)
     {
         QNetworkAccessManager nam;
+        nam.setProxy(QNetworkProxy::NoProxy);
         std::unique_ptr<QNetworkReply> reply(nam.get(QNetworkRequest(QUrl(u"http://127.0.0.1:%1%2"_s.arg(m_port).arg(path)))));
         QSignalSpy done(reply.get(), &QNetworkReply::finished);
         if (!done.wait(5000))

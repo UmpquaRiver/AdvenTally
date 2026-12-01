@@ -134,6 +134,8 @@ export async function startTarget ({ withMixer = false } = {}) {
     sim,
     configPath,
     get output () { return output },
+    /** Server process id (E2E freezes it with SIGSTOP). */
+    get pid () { return child.pid },
 
     /** Open a web-remote-style client (records every message it receives). */
     async client () {

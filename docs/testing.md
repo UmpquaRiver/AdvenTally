@@ -54,6 +54,22 @@ When stdin closes, the core exits cleanly.
 
 `--config` keeps your real settings untouched. Without it the app uses the per-user config directory and, on first run, imports the v1 (Electron) `config.json` if one exists. A v1 file is migrated on load and kept as `config.v1.json`.
 
+## E2E tests (the web remote in real browsers)
+
+`tests/e2e/` uses Playwright to load the real web remote from the C++ core (in `--test-mode`, with the ATEM simulator) and check what an operator sees and does:
+
+- tally colours through cuts and transitions;
+- acknowledging an admin message;
+- sending a message from the chat sheet;
+- **NO TALLY** when the switcher is lost;
+- **NO SIGNAL** when the server freezes (the server is frozen with `SIGSTOP`, so this test is skipped on Windows).
+
+```bash
+cd tests/e2e && npm ci && npx playwright install chromium
+ADVENTALLY_CORE_BIN=$PWD/../../build/debug/src/app/AdvenTally npx playwright test
+E2E_BROWSERS=chromium,webkit ...   # CI runs both on Linux
+```
+
 ## ATEM simulator
 
 `tools/atem-sim/atem-sim.mjs` is an ATEM switcher simulated over UDP. It has no dependencies. You can use it as a library (see the header comment in the file) or interactively:

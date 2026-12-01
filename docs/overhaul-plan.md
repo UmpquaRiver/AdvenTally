@@ -331,7 +331,7 @@ phone:  recvonly RTCPeerConnection ─► <audio autoplay playsinline> (browser 
 **Persistence**
 
 - Config is JSON with `schemaVersion` and migrations, written atomically (`QSaveFile`), with backups of the last N versions.
-- Chat and acks go to a small SQLite log, so they survive a restart.
+- Chat and acks are saved to `chat.json` (atomic, debounced) next to the config, so they survive a restart. Chat is capped at 100 messages, so a database is not needed.
 
 **Security**
 
