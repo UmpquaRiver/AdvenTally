@@ -83,7 +83,9 @@ Core::Core(Options options, QObject *parent)
       m_store(std::make_unique<ConfigStore>(m_options.configPath)),
       m_sources(new SourceManager(this)),
       m_chat(new MessageService(m_options.chatPath, this)),
-      m_gateway(new Gateway(this))
+      m_gateway(new Gateway(this)),
+      m_saveTimer(this),
+      m_publishTimer(this)
 {
     m_saveTimer.setSingleShot(true);
     m_saveTimer.setInterval(500);

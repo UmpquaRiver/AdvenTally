@@ -2,7 +2,7 @@
 
 Tally lights, operator messaging and push-to-talk for live video production. Phones and tablets act as tally displays in the browser, and the admin app runs natively on Windows, macOS and Linux.
 
-> **Status: 2.0 rewrite in progress (Phase 0 of 5).** The working app today is **v1** in [`legacy/`](legacy/) (Node/Electron, ATEM only). See [`docs/overhaul-plan.md`](docs/overhaul-plan.md) for the 2.0 plan.
+> **Status: 2.0 rewrite in progress (Phase 1 of 5: core).** The working app today is **v1** in [`legacy/`](legacy/) (Node/Electron, ATEM only). See [`docs/overhaul-plan.md`](docs/overhaul-plan.md) for the 2.0 plan.
 
 ## Repository layout
 

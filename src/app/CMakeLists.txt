@@ -24,6 +24,8 @@ qt_add_qml_module(adventally
     # Keep the module directory away from the "AdvenTally" executable name.
     OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/qml/AdvenTally"
     SOURCES
+        corehost.h
+        corehost.cpp
         permissionprobe.h
         permissionprobe.cpp
     QML_FILES

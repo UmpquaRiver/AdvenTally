@@ -7,6 +7,7 @@
 //                commands on stdin (docs/testing.md). Exits when stdin closes.
 #include "headless.h"
 
+#include "config/paths.h"
 #include "core.h"
 #include "version.h"
 
@@ -16,7 +17,6 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QStandardPaths>
 
 #include <cstdio>
 #include <iostream>
@@ -118,7 +118,7 @@ int runHeadless(int argc, char *argv[])
     parser.process(app);
 
     const bool test = parser.isSet(testMode);
-    const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    const QString dataDir = defaultDataDir();
 
     Core::Options opts;
     opts.configPath = parser.isSet(config) ? parser.value(config) : QDir(dataDir).filePath(u"config.json"_s);
@@ -134,6 +134,12 @@ int runHeadless(int argc, char *argv[])
             return 2;
         }
         opts.port = static_cast<quint16>(p);
+    }
+
+    if (!test && !parser.isSet(config)) {
+        const QString imported = importV1ConfigIfFirstRun(opts.configPath);
+        if (!imported.isEmpty())
+            std::printf("Imported v1 configuration from %s\n", qPrintable(imported));
     }
 
     Core core(opts);

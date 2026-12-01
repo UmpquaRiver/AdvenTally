@@ -1,7 +1,9 @@
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
 function(adventally_add_test name)
-    qt_add_executable(${name} ${name}.cpp)
+    qt_add_executable(${name} ${name}.cpp unbuffered_output.cpp)
+    # Console program on Windows, so ctest captures its output.
+    set_target_properties(${name} PROPERTIES WIN32_EXECUTABLE FALSE)
     target_link_libraries(${name} PRIVATE AdvenTally::core Qt6::Test)
     adventally_set_warnings(${name})
     # Qt Test's QTRY_* macros trip -Wconversion inside Qt's own headers (6.8).

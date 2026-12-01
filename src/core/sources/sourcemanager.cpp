@@ -13,7 +13,7 @@ Q_LOGGING_CATEGORY(lcSources, "adventally.sources")
 
 namespace adv {
 
-SourceManager::SourceManager(QObject *parent) : QObject(parent)
+SourceManager::SourceManager(QObject *parent) : QObject(parent), m_watchdog(this)
 {
     m_watchdog.setInterval(kPingIntervalMs);
     connect(&m_watchdog, &QTimer::timeout, this, &SourceManager::onWatchdog);

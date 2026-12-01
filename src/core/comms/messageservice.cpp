@@ -61,7 +61,8 @@ std::optional<ChatMessage> fromWire(const QJsonObject &o)
 
 MessageService::MessageService(QString storagePath, QObject *parent)
     : QObject(parent), m_path(std::move(storagePath)),
-      m_clock([] { return QDateTime::currentMSecsSinceEpoch(); })
+      m_clock([] { return QDateTime::currentMSecsSinceEpoch(); }),
+      m_saveTimer(this)
 {
     m_saveTimer.setSingleShot(true);
     m_saveTimer.setInterval(300);

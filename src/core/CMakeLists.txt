@@ -10,6 +10,8 @@ qt_add_library(adventally_core STATIC
     config/appconfig.h
     config/configstore.cpp
     config/configstore.h
+    config/paths.cpp
+    config/paths.h
     core.cpp
     core.h
     domain/chat.h

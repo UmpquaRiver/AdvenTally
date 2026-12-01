@@ -42,6 +42,18 @@ In test mode the core:
 
 When stdin closes, the core exits cleanly.
 
+### Running the app by hand
+
+```bash
+# Desktop app (core on its own thread, Phase 1 debug console)
+./build/debug/src/app/AdvenTally --config /tmp/adv/config.json --port 18080
+
+# Core only, no UI (prints the remote URLs)
+./build/debug/src/app/AdvenTally --headless --config /tmp/adv/config.json
+```
+
+`--config` keeps your real settings untouched. Without it the app uses the per-user config directory and, on first run, imports the v1 (Electron) `config.json` if one exists. A v1 file is migrated on load and kept as `config.v1.json`.
+
 ## ATEM simulator
 
 `tools/atem-sim/atem-sim.mjs` is an ATEM switcher simulated over UDP. It has no dependencies. You can use it as a library (see the header comment in the file) or interactively:
@@ -61,6 +73,8 @@ ctest --preset debug -L integration       # only tests that need Node (ATEM simu
 ```
 
 `tst_atemconnection` runs the C++ ATEM client against `tools/atem-sim` over UDP on `127.0.0.1:19910`. It is skipped at configure time if `node` is not installed.
+
+`tst_sourcemanager` runs adapters on real threads, including one that hangs, to check the watchdog. `tst_gateway` runs a real HTTP/WebSocket server on a free local port.
 
 ## Real-device spikes (Phase 0)
 

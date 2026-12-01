@@ -106,7 +106,8 @@ struct Gateway::Client {
     }
 };
 
-Gateway::Gateway(QObject *parent) : QObject(parent), m_server(std::make_unique<WebServer>())
+Gateway::Gateway(QObject *parent)
+    : QObject(parent), m_server(std::make_unique<WebServer>()), m_heartbeat(this), m_ping(this)
 {
     connect(m_server.get(), &QAbstractHttpServer::newWebSocketConnection, this, &Gateway::onNewWebSocket);
     m_heartbeat.setInterval(kHeartbeatMs);
@@ -249,7 +250,9 @@ void Gateway::onNewWebSocket()
             if (it != m_clients.end())
                 it->second->lastSeen.restart();
         });
-        connect(socket, &QWebSocket::disconnected, this, [this, id] { drop(id); });
+        // Queued: a failed write can emit disconnected() synchronously, and
+        // dropping the client mid-broadcast would invalidate the iteration.
+        connect(socket, &QWebSocket::disconnected, this, [this, id] { drop(id); }, Qt::QueuedConnection);
 
         Client &c = *client;
         m_clients.emplace(id, std::move(client));

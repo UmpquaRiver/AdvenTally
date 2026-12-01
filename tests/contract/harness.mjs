@@ -218,8 +218,13 @@ export class Client {
       c.raw = []
       c._waiters = new Set()
       c.ws = new WebSocket(url)
-      c.ws.onopen = () => resolve(c)
-      c.ws.onerror = (e) => reject(new Error(`WebSocket error: ${e.message || 'connect failed'}`))
+      // Never hang the suite on a connection that neither opens nor fails.
+      const timer = setTimeout(() => {
+        try { c.ws.close() } catch { /* ignore */ }
+        reject(new Error(`WebSocket to ${url} did not open within 5 s`))
+      }, 5000)
+      c.ws.onopen = () => { clearTimeout(timer); resolve(c) }
+      c.ws.onerror = (e) => { clearTimeout(timer); reject(new Error(`WebSocket error: ${e.message || 'connect failed'}`)) }
       c.ws.onclose = () => { c.closed = true; c._notify() }
       c.ws.onmessage = (ev) => {
         c.raw.push(ev.data)
