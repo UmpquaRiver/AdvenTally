@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "config/appconfig.h"
+#include "domain/chat.h"
+#include "net/gateway.h"
+#include "tally/tallyengine.h"
+
+#include <QHostAddress>
+#include <QObject>
+#include <QTimer>
+
+#include <memory>
+
+namespace adv {
+
+class ConfigStore;
+class MessageService;
+class SourceManager;
+
+/** Everything the admin UI shows, as one immutable value (safe across threads). */
+struct CoreSnapshot {
+    TallyView tally;
+    QList<SourceState> sources;
+    QList<ChatMessage> chat;
+    QList<ClientInfo> clients;
+    quint16 webPort = 0;
+    QStringList remoteUrls; ///< http://<lan-ip>:<port>/ for phones
+    QString warning;        ///< e.g. config restored from backup
+};
+
+/**
+ * The AdvenTally core: configuration, sources, tally, chat and the web
+ * gateway, with no UI. Owns all state; everything else reads snapshots.
+ *
+ * Lives on one thread (the "core thread" in the app, the main thread in
+ * tests and test mode). Commands are Q_INVOKABLE so the UI can queue them
+ * from the GUI thread.
+ */
+class Core : public QObject {
+    Q_OBJECT
+
+public:
+    struct Options {
+        QString configPath;
+        QString chatPath;          ///< empty: chat is not persisted
+        QHostAddress listenAddress = QHostAddress::Any;
+        std::optional<quint16> port; ///< overrides the configured web port
+    };
+
+    explicit Core(Options options, QObject *parent = nullptr);
+    ~Core() override;
+
+    /** Load config, start sources, open the web port. */
+    bool start(QString *error = nullptr);
+
+    [[nodiscard]] const AppConfig &config() const { return m_config; }
+    [[nodiscard]] CoreSnapshot snapshot() const;
+    [[nodiscard]] SourceManager &sources() { return *m_sources; }
+    [[nodiscard]] quint16 webPort() const { return m_gateway->port(); }
+
+    // ---- Commands -------------------------------------------------------
+    Q_INVOKABLE void sendChatToAll(const QString &text);
+    Q_INVOKABLE void sendChatTo(const QList<int> &stations, const QString &text);
+    Q_INVOKABLE void clearChat();
+
+    /** Replace every station (admin "save"). Invalid or duplicate numbers are dropped. */
+    Q_INVOKABLE void setStations(const QList<adv::Station> &stations);
+    /**
+     * Change flags of stations by number, creating any that do not exist
+     * yet (bound to the same-numbered input of the first source).
+     */
+    struct StationFlags {
+        int number = 0;
+        std::optional<bool> showOnTally;
+        std::optional<bool> commsEnabled;
+    };
+    void updateStationFlags(const QList<StationFlags> &flags);
+
+    Q_INVOKABLE void setSources(const QList<adv::SourceConfig> &sources);
+    /** Stop all sources now (stations show Unknown); config unchanged. */
+    Q_INVOKABLE void stopSources();
+    Q_INVOKABLE void restartSources();
+
+signals:
+    /** Coalesced: at most one per event-loop pass. */
+    void snapshotChanged(const adv::CoreSnapshot &snapshot);
+
+private:
+    void onSourceChanged(const QString &id);
+    void onInputsChanged(const QString &id);
+    void configChanged();
+    void publish();
+    void schedulePublish();
+
+    Options m_options;
+    std::unique_ptr<ConfigStore> m_store;
+    AppConfig m_config;
+    SourceManager *m_sources;
+    MessageService *m_chat;
+    Gateway *m_gateway;
+    QString m_warning;
+    QTimer m_saveTimer;
+    QTimer m_publishTimer;
+};
+
+/** Non-loopback IPv4 addresses, for "open http://<ip>:<port>/ on your phone". */
+[[nodiscard]] QStringList lanIPv4Addresses();
+
+} // namespace adv
+
+Q_DECLARE_METATYPE(adv::CoreSnapshot)

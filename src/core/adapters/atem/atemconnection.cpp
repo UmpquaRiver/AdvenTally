@@ -24,8 +24,9 @@ bool isCoveredByAck(std::uint16_t ackId, std::uint16_t packetId)
 } // namespace
 
 AtemConnection::AtemConnection(QObject *parent)
-    : QObject(parent)
+    : QObject(parent), m_socket(this), m_tick(this)
 {
+    // m_socket and m_tick are parented so moveToThread() takes them along.
     m_tick.setInterval(250);
     connect(&m_tick, &QTimer::timeout, this, &AtemConnection::onTick);
     connect(&m_socket, &QUdpSocket::readyRead, this, &AtemConnection::onReadyRead);

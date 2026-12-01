@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "headless.h"
 #include "version.h"
 
 #include <QCommandLineParser>
@@ -51,6 +52,9 @@ void armSmokeTest(QQmlApplicationEngine &engine, const QString &screenshotPath)
 
 int main(int argc, char *argv[])
 {
+    if (adv::wantsHeadless(argc, argv))
+        return adv::runHeadless(argc, argv);
+
     QGuiApplication app(argc, argv);
     QGuiApplication::setApplicationName(u"AdvenTally"_s);
     QGuiApplication::setOrganizationName(u"AdvenTally"_s);

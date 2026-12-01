@@ -18,7 +18,7 @@ option(ADVENTALLY_SANITIZE "Build with AddressSanitizer + UBSan (GCC/Clang)" OFF
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CompilerWarnings)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Network HttpServer WebSockets Qml Quick QuickControls2)
 qt_standard_project_setup(REQUIRES 6.8)
 
 if(ADVENTALLY_SANITIZE AND NOT MSVC)

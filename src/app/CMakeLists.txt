@@ -1,5 +1,7 @@
 # The desktop application: QML UI shell around libadventally-core.
 qt_add_executable(adventally
+    headless.cpp
+    headless.h
     main.cpp
 )
 

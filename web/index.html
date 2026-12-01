@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#111111">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>AdvenTally - Tally</title>
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    html, body { height: 100%; background: #111; overflow: hidden; }
+
+    /* Top control strip - collapses to almost nothing on tiny screens.
+       In single-camera ("immersive") view it slides out of the way and is
+       revealed by tapping the screen. */
+    #bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      background: #2c3034;
+      border-bottom: 2px solid #14161a;
+      color: #ddd;
+      font-size: 13px;
+      transition: transform 0.18s ease;
+    }
+    body.immersive #bar { transform: translateY(-110%); }
+    body.immersive.controls-shown #bar { transform: translateY(0); }
+    #bar select {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 4px 6px;
+      font-size: 14px;
+      background: #fff;
+      border: 1px solid #000;
+    }
+    #bar .brand { font-weight: bold; color: #cfe0f4; white-space: nowrap; }
+    #bar button {
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
+    /* ---- Single-camera fullscreen view ---- */
+    #single {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: env(safe-area-inset-top) 4vw calc(env(safe-area-inset-bottom) + 52px);
+      transition: background-color 0.08s linear;
+      background: #1b1b1b;
+    }
+    #single.program { background: #d40000; }
+    #single.preview { background: #119a11; }
+    #single.off     { background: #1b1b1b; }
+
+    #single .camname {
+      color: #fff;
+      font-size: 7vw;
+      font-weight: bold;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.45);
+      margin-bottom: 1vh;
+      max-width: 96vw;
+      overflow-wrap: anywhere;
+    }
+    #single .statetext {
+      color: #fff;
+      font-size: 13vw;
+      font-weight: bold;
+      letter-spacing: 2px;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    }
+    #single.off .statetext { color: #888; }
+
+    /* Message overlay in the single-camera view (one at a time) */
+    #single .msg {
+      margin-top: 3vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.6vh;
+      max-width: 94vw;
+    }
+    #single .msg:empty { display: none; }
+    body.sheet-open #single .msg { display: none; }
+    .msgcard {
+      background: rgba(0,0,0,0.55);
+      color: #ffe680;
+      border: 2px solid #ffd24d;
+      border-radius: 4px;
+      padding: 2vh 4vw;
+      line-height: 1.2;
+      cursor: pointer;
+      overflow-wrap: anywhere;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .msgcard .msgtext { font-size: 6vw; }
+    .msgcard .msghint { font-size: 3.1vw; margin-top: 0.8vh; opacity: 0.8; }
+    .msgcard.stale { border-color: #c9a227; color: #f0e0a0; }
+    .msgcard.acked {
+      color: #c0f0c0;
+      border-color: #5fd05f;
+      background: rgba(0,45,0,0.6);
+      cursor: default;
+    }
+
+    /* Landscape phones: stop the text from getting comically tall */
+    @media (orientation: landscape) {
+      #single .camname { font-size: 4.5vh; }
+      #single .statetext { font-size: 11vh; }
+      .msgcard .msgtext { font-size: 4.5vh; }
+      .msgcard .msghint { font-size: 2.3vh; }
+    }
+
+    /* ---- All-cameras grid view ---- */
+    #grid {
+      position: absolute;
+      top: 42px; left: 0; right: 0; bottom: 48px;
+      display: none;
+      grid-auto-rows: 1fr;
+      gap: 4px;
+      padding: 4px;
+      overflow: auto;
+    }
+    .tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border-radius: 4px;
+      padding: 6px;
+      min-height: 64px;
+      color: #fff;
+      background: #1b1b1b;
+      border: 1px solid #000;
+    }
+    .tile.program { background: #d40000; }
+    .tile.preview { background: #119a11; }
+    .tile.off     { background: #232323; color: #9a9a9a; }
+    .tile .tname { font-size: 4.5vw; font-weight: bold; overflow-wrap: anywhere; }
+    .tile .tstate { font-size: 3.4vw; opacity: 0.9; letter-spacing: 1px; }
+    .tile .tmsg {
+      margin-top: 4px;
+      width: 100%;
+      color: #ffe680;
+      border: 1px solid #ffd24d;
+      border-radius: 3px;
+      padding: 3px 4px;
+      cursor: pointer;
+      overflow-wrap: anywhere;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tile .tmsg .msgtext { font-size: 3.4vw; }
+    .tile .tmsg .msghint { font-size: 2.6vw; opacity: 0.8; }
+    .tile .tmsg.stale { border-color: #c9a227; color: #f0e0a0; }
+    .tile .tmsg.acked { color: #c0f0c0; border-color: #5fd05f; cursor: default; }
+    body.sheet-open .tile .tmsg { display: none; }
+    @media (orientation: landscape) {
+      .tile .tname { font-size: 2.6vh; }
+      .tile .tstate { font-size: 2vh; }
+      .tile .tmsg .msgtext { font-size: 2vh; }
+      .tile .tmsg .msghint { font-size: 1.5vh; }
+    }
+
+    /* Brief "tap for controls" hint shown when entering the immersive view */
+    #tapHint {
+      position: fixed;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom) + 56px);
+      transform: translateX(-50%);
+      z-index: 35;
+      display: none;
+      padding: 5px 14px;
+      font-size: 12px;
+      color: #f0f0f0;
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 14px;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    /* Transition indicator: a pulsing bar across the very top of the screen
+       whenever the tallied M/E is mid-transition. */
+    #transbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 5px;
+      z-index: 50;
+      display: none;
+      background: #ffb300;
+      box-shadow: 0 0 8px #ffb300;
+      animation: transpulse 0.7s ease-in-out infinite;
+    }
+    body.transitioning #transbar { display: block; }
+    @keyframes transpulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+    /* Offline banner */
+    #offline {
+      position: absolute;
+      bottom: 48px; left: 0; right: 0;
+      background: #7a2020;
+      color: #fff;
+      text-align: center;
+      font-size: 12px;
+      padding: 3px;
+      display: none;
+      z-index: 5;
+    }
+
+    /* ---- Bottom chat sheet (admin dark-theme look) ---- */
+    #chatSheet {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      height: 48px;
+      max-height: calc(100% - 72px);
+      font-family: Georgia, "Times New Roman", "Liberation Serif", serif;
+      background: #282828;
+      border-top: 2px solid #131313;
+      color: #d6d6d6;
+      transition: height 0.22s ease;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    body.sheet-open #chatSheet {
+      height: calc(100% - 72px);
+    }
+    #chatHandle {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 48px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      background: linear-gradient(#323232, #232323);
+      border-bottom: 1px solid #464646;
+    }
+    #chatHandle .grip {
+      width: 36px;
+      height: 4px;
+      border-radius: 2px;
+      background: #565656;
+      box-shadow: 0 1px 0 #3e3e3e;
+    }
+    #chatHandle .label {
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: 0.3px;
+      color: #8fb6e0;
+    }
+    #chatBadge {
+      display: none;
+      min-width: 18px;
+      padding: 1px 7px;
+      border-radius: 2px;
+      border: 1px solid #8a6e22;
+      background: #463c1f;
+      color: #e6c97a;
+      font-size: 12px;
+      font-weight: bold;
+      text-align: center;
+    }
+    #chatBadge.show { display: inline-block; }
+    #chatBody {
+      flex: 1 1 auto;
+      display: none;
+      flex-direction: column;
+      min-height: 0;
+      background: #282828;
+    }
+    body.sheet-open #chatBody { display: flex; }
+    #chatLog {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 8px 10px;
+      background: #191919;
+      -webkit-overflow-scrolling: touch;
+    }
+    #chatLog .empty {
+      color: #9a9a9a;
+      font-style: italic;
+      font-size: 13px;
+      text-align: center;
+      margin-top: 12px;
+    }
+    .chatline {
+      margin: 0 0 8px;
+      padding: 7px 9px;
+      border-radius: 2px;
+      background: #282828;
+      border: 1px solid #464646;
+    }
+    .chatline.controller {
+      background: #222830;
+      border-left: 3px solid #5a86b8;
+    }
+    .chatline.operator {
+      background: #222820;
+      border-left: 3px solid #7a9a5a;
+    }
+    .chatline .meta {
+      font-size: 11px;
+      color: #9a9a9a;
+      margin-bottom: 3px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .chatline .meta .who { font-weight: bold; color: #8fb6e0; }
+    .chatline.operator .meta .who { color: #b6d98a; }
+    .chatline .meta .stale-tag {
+      color: #e6c97a;
+      font-weight: bold;
+    }
+    .chatline .body {
+      font-size: 15px;
+      color: #e6e6e6;
+      overflow-wrap: anywhere;
+      line-height: 1.25;
+    }
+    .chatline .ackrow {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chatline .ackrow button {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 4px 12px;
+      color: #fff;
+      background: linear-gradient(#5a86b8, #3a6ea5);
+      border: 1px solid #2c5580;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .chatline .ackrow button:hover {
+      background: linear-gradient(#6a94c4, #427ab4);
+    }
+    .chatline .ack-status {
+      font-size: 12px;
+      font-weight: bold;
+      color: #7fdf7f;
+    }
+    .chatline.needs-ack {
+      background: #322e23;
+      border-color: #574f3a;
+    }
+    #chatCompose {
+      flex: 0 0 auto;
+      display: flex;
+      gap: 6px;
+      padding: 8px;
+      border-top: 1px solid #464646;
+      background: #252525;
+      box-shadow: 0 1px 0 #333 inset;
+    }
+    #chatCompose input {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-family: inherit;
+      font-size: 15px;
+      padding: 7px 10px;
+      border: 1px solid #525252;
+      background: #191919;
+      color: #e6e6e6;
+      border-radius: 2px;
+    }
+    #chatCompose input:focus {
+      outline: none;
+      border-color: #5a86b8;
+      box-shadow: 0 0 0 1px #5a86b8 inset;
+    }
+    #chatCompose button {
+      font-family: inherit;
+      font-size: 14px;
+      padding: 7px 14px;
+      color: #fff;
+      background: linear-gradient(#5a86b8, #3a6ea5);
+      border: 1px solid #2c5580;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    #chatCompose button:hover {
+      background: linear-gradient(#6a94c4, #427ab4);
+    }
+    #chatCompose.disabled {
+      opacity: 0.55;
+    }
+  </style>
+</head>
+<body>
+  <div id="bar">
+    <span class="brand">AdvenTally</span>
+    <select id="view"></select>
+    <button id="fsBtn" title="Toggle device fullscreen">⛶ Fullscreen</button>
+  </div>
+
+  <div id="tapHint">Tap screen for controls</div>
+  <div id="transbar"></div>
+
+  <div id="single">
+    <div class="camname" id="sName">-</div>
+    <div class="statetext" id="sState">OFF</div>
+    <div class="msg" id="sMsg"></div>
+  </div>
+
+  <div id="grid"></div>
+
+  <div id="offline">Connection lost - reconnecting…</div>
+
+  <div id="chatSheet">
+    <div id="chatHandle" role="button" aria-expanded="false" aria-controls="chatBody">
+      <span class="grip" aria-hidden="true"></span>
+      <span class="label">Chat</span>
+      <span id="chatBadge"></span>
+    </div>
+    <div id="chatBody">
+      <div id="chatLog"></div>
+      <div id="chatCompose">
+        <input type="text" id="chatInput" maxlength="200" placeholder="Message the controller…" autocomplete="off">
+        <button type="button" id="chatSend" class="primary">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="tally.js"></script>
+</body>
+</html>
