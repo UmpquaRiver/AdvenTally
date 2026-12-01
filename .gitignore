@@ -1,6 +1,13 @@
+# Build trees
+/build/
+/build-*/
+/out/
+CMakeUserPresets.json
+*.user
+
+# Tooling
 node_modules/
-config.json
-npm-debug.log*
 .DS_Store
-dist/
 *.log
+.vscode/
+.idea/

@@ -40,7 +40,8 @@ function parsePort () {
 // (Omitting host can be IPv6-only on some Windows/macOS setups.)
 let HOST = process.env.HOST || '0.0.0.0'
 let PORT = parsePort()
-let CONFIG_PATH = path.join(__dirname, 'config.json')
+// ADVENTALLY_CONFIG lets the contract tests point at a throwaway config file.
+let CONFIG_PATH = process.env.ADVENTALLY_CONFIG || path.join(__dirname, 'config.json')
 
 /** Allow Electron (or tests) to store config outside a read-only .app bundle. */
 export function setConfigPath (configPath) {

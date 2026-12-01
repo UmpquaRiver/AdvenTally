@@ -1,0 +1,11 @@
+{
+  "name": "adventally-contract-tests",
+  "private": true,
+  "description": "Web-remote protocol contract tests. Run against the v1 Node server (default) or the C++ core (ADVENTALLY_TARGET=core).",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 --test-reporter=spec",
+    "test:legacy": "ADVENTALLY_TARGET=legacy node --test --test-concurrency=1 --test-reporter=spec"
+  }
+}
