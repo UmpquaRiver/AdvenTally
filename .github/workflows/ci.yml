@@ -115,7 +115,7 @@ jobs:
           failed=build/release/Testing/Temporary/LastTestsFailed.log
           [ -f "$failed" ] || exit 0
           for name in $(cut -d: -f2 "$failed"); do
-            exe=$(find build/release/tests -name "$name" -o -name "$name.exe" | head -1)
+            exe=$(find build/release -type f \( -name "$name" -o -name "$name.exe" \) | head -1)
             echo "::group::$name"
             "$exe" -v2 -o "$name.log,txt" || echo "exit code $?"
             cat "$name.log" || true
