@@ -143,24 +143,28 @@ jobs:
           export ADVENTALLY_TARGET=core ADVENTALLY_CORE_BIN="$PWD/$exe"
           cd tests/contract && npm test
 
-      # The real web remote in Chromium and WebKit (Safari's engine).
+      # The real web remote in browsers, served by the core on each OS.
+      # Linux also runs WebKit (Safari's engine).
       - name: E2E tests (web remote in browsers)
-        if: ${{ runner.os == 'Linux' && !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: bash
-        env:
-          ADVENTALLY_CORE_BIN: ${{ github.workspace }}/build/release/src/app/AdvenTally
-          E2E_BROWSERS: chromium,webkit
         run: |
+          case "$RUNNER_OS" in
+            Windows) exe=build/release/src/app/AdvenTally.exe; browsers=chromium ;;
+            macOS)   exe=build/release/src/app/AdvenTally.app/Contents/MacOS/AdvenTally; browsers=chromium ;;
+            *)       exe=build/release/src/app/AdvenTally; browsers=chromium,webkit ;;
+          esac
+          export ADVENTALLY_CORE_BIN="$PWD/$exe" E2E_BROWSERS="$browsers"
           cd tests/e2e
           npm ci --no-audit --no-fund
-          npx playwright install --with-deps chromium webkit
+          npx playwright install --with-deps ${browsers//,/ }
           npx playwright test
 
       - name: Upload E2E report
-        if: ${{ failure() && runner.os == 'Linux' }}
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.qt_host }}
           path: tests/e2e/playwright-report
           if-no-files-found: ignore
 
