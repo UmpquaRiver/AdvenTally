@@ -69,5 +69,29 @@ ApplicationWindow {
                 }
             }
         }
+
+        // Phase 0 spike (c): do OS permissions survive an app update?
+        GroupBox {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: 24
+            title: qsTr("Permission check")
+
+            PermissionProbe { id: probe }
+
+            GridLayout {
+                columns: 2
+                columnSpacing: 16
+                Label { text: qsTr("Microphone") }
+                Label { text: probe.microphone; font.bold: true }
+                Label { text: qsTr("Local network") }
+                Label { text: probe.localNetwork; font.bold: true }
+                Button {
+                    Layout.columnSpan: 2
+                    Layout.fillWidth: true
+                    text: qsTr("Check permissions")
+                    onClicked: probe.run()
+                }
+            }
+        }
     }
 }

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spike receiver</title>
+<style>
+  body { font: 16px system-ui, sans-serif; margin: 0; padding: 16px; background: #15171a; color: #e8e8e8; }
+  button { font: inherit; font-size: 20px; width: 100%; padding: 18px; margin: 8px 0; border-radius: 10px; border: 0; background: #2f6fd6; color: #fff; }
+  button:disabled { background: #444; }
+  .row { display: flex; justify-content: space-between; border-bottom: 1px solid #333; padding: 6px 0; }
+  .ok { color: #5c5; } .bad { color: #f55; } .muted { color: #999; }
+  #meter { height: 14px; background: #333; border-radius: 7px; overflow: hidden; margin: 10px 0; }
+  #meter div { height: 100%; width: 0; background: #2c2; transition: width 0.1s; }
+  #talk { text-align: center; font-size: 22px; padding: 10px; border-radius: 8px; background: #222; margin: 8px 0; }
+  textarea { width: 100%; height: 60px; font: inherit; background: #222; color: #eee; border: 1px solid #444; border-radius: 6px; }
+</style>
+</head>
+<body>
+<h2>Audio receive test</h2>
+<div id="checks"></div>
+<button id="go">Tap to enable audio</button>
+<button id="play" hidden>Audio blocked — tap again to play</button>
+<div id="talk">Waiting…</div>
+<div id="meter"><div></div></div>
+<div id="stats"></div>
+<p class="muted">Hold "Hold to talk" on the sender. You should hear a beep each second. Then try: lock the screen, switch apps, plug in or remove headphones.</p>
+<p>Did you hear it clearly? Notes:</p>
+<textarea id="notes" placeholder="e.g. clear, about half a second of delay, stopped when the screen locked"></textarea>
+<button id="send">Send result</button>
+<audio id="audio" autoplay playsinline></audio>
+
+<script>
+const $ = (id) => document.getElementById(id)
+const result = {
+  userAgent: navigator.userAgent,
+  isSecureContext: window.isSecureContext,
+  hasRTCPeerConnection: typeof RTCPeerConnection === 'function',
+  hasGetUserMedia: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+  hasWakeLock: 'wakeLock' in navigator,
+  connected: false,
+  trackReceived: false,
+  playedWithoutSecondTap: null,
+  audioHeard: false,
+  maxLevel: 0,
+  iceState: 'new',
+  selectedCandidatePair: null,
+  jitterBufferMs: null,
+  packetsLost: 0,
+  packetsReceived: 0,
+  jitterMs: null,
+  errors: []
+}
+
+function check (label, value, good = value) {
+  const d = document.createElement('div')
+  d.className = 'row'
+  d.innerHTML = `<span>${label}</span><span class="${good ? 'ok' : 'bad'}">${value}</span>`
+  $('checks').appendChild(d)
+}
+check('Secure context (expected: no)', result.isSecureContext ? 'yes' : 'no', true)
+check('RTCPeerConnection available', result.hasRTCPeerConnection ? 'yes' : 'NO')
+check('getUserMedia exposed', result.hasGetUserMedia ? 'yes' : 'no (expected on HTTP)', true)
+
+let myId = null
+let pc = null
+let wakeLock = null
+
+async function start () {
+  $('go').disabled = true
+  $('go').textContent = 'Connecting…'
+  try {
+    if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen').catch(() => null)
+    // Prime playback inside the user gesture (iOS/Android autoplay rules).
+    const audio = $('audio')
+    audio.muted = false
+    audio.play().catch(() => {})
+
+    const es = new EventSource('/events?role=recv')
+    es.addEventListener('hello', (e) => { myId = JSON.parse(e.data).id })
+    // Strictly ordered: candidates wait until the offer has been applied.
+    let chain = Promise.resolve()
+    es.addEventListener('signal', (e) => {
+      chain = chain.then(async () => {
+        const { data } = JSON.parse(e.data)
+        if (data.type === 'offer') await answer(data)
+        else if (data.candidate && pc) await pc.addIceCandidate(data.candidate)
+      }).catch(fail)
+    })
+    es.onerror = () => { $('talk').textContent = 'Signaling lost — is the spike server running?' }
+  } catch (err) { fail(err) }
+}
+
+async function answer (offer) {
+  pc = new RTCPeerConnection({ iceServers: [] })
+  pc.onicecandidate = (e) => { if (e.candidate) signal({ candidate: e.candidate.toJSON() }) }
+  pc.oniceconnectionstatechange = () => {
+    result.iceState = pc.iceConnectionState
+    $('go').textContent = 'ICE: ' + pc.iceConnectionState
+    if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') result.connected = true
+  }
+  pc.ontrack = (e) => {
+    result.trackReceived = true
+    const audio = $('audio')
+    audio.srcObject = e.streams[0] || new MediaStream([e.track])
+    audio.play().then(() => {
+      if (result.playedWithoutSecondTap === null) result.playedWithoutSecondTap = true
+    }).catch(() => {
+      result.playedWithoutSecondTap = false
+      $('play').hidden = false
+    })
+  }
+  await pc.setRemoteDescription(offer)
+  const ans = await pc.createAnswer()
+  await pc.setLocalDescription(ans)
+  await signal({ type: 'answer', sdp: pc.localDescription.sdp })
+}
+
+$('play').onclick = () => { $('audio').play().then(() => { $('play').hidden = true }) }
+
+function signal (data) {
+  return fetch('/signal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: myId, to: 'sender', data }) })
+}
+
+function fail (err) {
+  result.errors.push(String(err && err.message || err))
+  $('talk').textContent = 'Error: ' + (err && err.message || err)
+}
+
+setInterval(async () => {
+  if (!pc) return
+  const stats = await pc.getStats()
+  let html = ''
+  stats.forEach((s) => {
+    if (s.type === 'inbound-rtp' && s.kind === 'audio') {
+      result.packetsReceived = s.packetsReceived || 0
+      result.packetsLost = s.packetsLost || 0
+      result.jitterMs = s.jitter != null ? Math.round(s.jitter * 1000) : null
+      if (s.jitterBufferDelay != null && s.jitterBufferEmittedCount) {
+        result.jitterBufferMs = Math.round(1000 * s.jitterBufferDelay / s.jitterBufferEmittedCount)
+      }
+      const level = s.audioLevel || 0
+      result.maxLevel = Math.max(result.maxLevel, level)
+      if (level > 0.01) result.audioHeard = true
+      document.querySelector('#meter div').style.width = Math.min(100, level * 250) + '%'
+      $('talk').textContent = level > 0.01 ? '🔊 Controller talking' : 'Silent'
+      html += `<div class="row"><span>Packets recv / lost</span><span>${result.packetsReceived} / ${result.packetsLost}</span></div>`
+      html += `<div class="row"><span>Jitter</span><span>${result.jitterMs ?? '-'} ms</span></div>`
+      html += `<div class="row"><span>Jitter buffer delay</span><span>${result.jitterBufferMs ?? '-'} ms</span></div>`
+    }
+    if (s.type === 'candidate-pair' && s.nominated && s.state === 'succeeded') {
+      const local = stats.get(s.localCandidateId)
+      const remote = stats.get(s.remoteCandidateId)
+      result.selectedCandidatePair = `${local?.candidateType}/${local?.protocol} -> ${remote?.candidateType} ${remote?.address || ''}:${remote?.port || ''}`
+      html += `<div class="row"><span>Path</span><span>${result.selectedCandidatePair}</span></div>`
+      if (s.currentRoundTripTime != null) html += `<div class="row"><span>RTT</span><span>${Math.round(s.currentRoundTripTime * 1000)} ms</span></div>`
+    }
+  })
+  $('stats').innerHTML = html
+}, 500)
+
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible' && 'wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen').catch(() => null)
+})
+
+$('go').onclick = start
+$('send').onclick = async () => {
+  result.notes = $('notes').value
+  await fetch('/report', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(result) })
+  $('send').textContent = 'Sent ✓'
+}
+</script>
+</body>
+</html>

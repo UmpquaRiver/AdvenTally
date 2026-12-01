@@ -110,7 +110,35 @@ jobs:
             macOS)   exe=build/release/src/app/AdvenTally.app/Contents/MacOS/AdvenTally ;;
             *)       exe=build/release/src/app/AdvenTally ;;
           esac
-          "$exe" --smoke-test
+          "$exe" --smoke-test --screenshot "screenshot-$RUNNER_OS.png"
+
+      # Optional: sign macOS builds with the project's free self-signed
+      # certificate so OS permissions survive updates (plan section 7.2).
+      # Without these secrets the build is ad-hoc signed.
+      - name: Import macOS signing certificate
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MACOS_CERT_P12}" ] || [ -z "${IDENTITY}" ]; then
+            echo "No signing secrets configured: using ad-hoc signature."
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KC_PASS="$(uuidgen)"
+          echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KC_PASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KC_PASS" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PASS" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/cert.p12"
+          echo "MACOS_SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
 
       - name: Package
         shell: bash
@@ -145,6 +173,7 @@ jobs:
             build/release/AdvenTally-*.tar.gz
             build/release/AdvenTally-*.zip
             build/release/AdvenTally-*.dmg
+            screenshot-*.png
           if-no-files-found: error
 
   # ---------------------------------------------------------------------------

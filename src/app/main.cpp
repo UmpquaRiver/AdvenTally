@@ -5,6 +5,7 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
+#include <QImage>
 #include <QQuickWindow>
 #include <QTimer>
 
@@ -19,7 +20,7 @@ namespace {
  * Exits 1 if QML fails to load or nothing renders within the timeout.
  * CI runs this on every OS to prove the packaged app really starts.
  */
-void armSmokeTest(QQmlApplicationEngine &engine)
+void armSmokeTest(QQmlApplicationEngine &engine, const QString &screenshotPath)
 {
     QTimer::singleShot(15000, qApp, [] {
         std::fputs("smoke-test: FAILED (no frame rendered within 15 s)\n", stderr);
@@ -33,7 +34,12 @@ void armSmokeTest(QQmlApplicationEngine &engine)
         QTimer::singleShot(0, qApp, [] { QCoreApplication::exit(1); });
         return;
     }
-    QObject::connect(window, &QQuickWindow::frameSwapped, qApp, [] {
+    QObject::connect(window, &QQuickWindow::frameSwapped, qApp, [window, screenshotPath] {
+        if (!screenshotPath.isEmpty() && !window->grabWindow().save(screenshotPath)) {
+            std::fputs("smoke-test: FAILED (could not save screenshot)\n", stderr);
+            QCoreApplication::exit(1);
+            return;
+        }
         std::printf("smoke-test: ok (AdvenTally %s, Qt %s)\n",
                     adv::kVersion.data(), qVersion());
         std::fflush(stdout);
@@ -57,6 +63,8 @@ int main(int argc, char *argv[])
     parser.addVersionOption();
     const QCommandLineOption smokeTest(u"smoke-test"_s, u"Start, render one frame, and exit (CI check)."_s);
     parser.addOption(smokeTest);
+    const QCommandLineOption screenshot(u"screenshot"_s, u"With --smoke-test: save the first frame to <file>."_s, u"file"_s);
+    parser.addOption(screenshot);
     parser.process(app);
 
     // One consistent desktop look on Windows, macOS and Linux.
@@ -71,7 +79,7 @@ int main(int argc, char *argv[])
         return 1;
 
     if (parser.isSet(smokeTest))
-        armSmokeTest(engine);
+        armSmokeTest(engine, parser.value(screenshot));
 
     return QGuiApplication::exec();
 }

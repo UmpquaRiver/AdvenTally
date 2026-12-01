@@ -19,6 +19,9 @@ qt_add_qml_module(adventally
     URI AdvenTally
     # Keep the module directory away from the "AdvenTally" executable name.
     OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/qml/AdvenTally"
+    SOURCES
+        permissionprobe.h
+        permissionprobe.cpp
     QML_FILES
         qml/Main.qml
 )
@@ -34,6 +37,7 @@ endif()
 target_link_libraries(adventally PRIVATE
     AdvenTally::core
     Qt6::Gui
+    Qt6::Network
     Qt6::Qml
     Qt6::Quick
     Qt6::QuickControls2
