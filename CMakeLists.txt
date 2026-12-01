@@ -1,0 +1,37 @@
+cmake_minimum_required(VERSION 3.24)
+
+project(AdvenTally
+    VERSION 2.0.0
+    DESCRIPTION "Tally lights, messaging and talkback for live video production"
+    HOMEPAGE_URL "https://github.com/UmpquaRiver/AdvenTally"
+    LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+option(ADVENTALLY_BUILD_TESTS "Build unit tests" ON)
+option(ADVENTALLY_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ON)
+option(ADVENTALLY_SANITIZE "Build with AddressSanitizer + UBSan (GCC/Clang)" OFF)
+
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+include(CompilerWarnings)
+
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2)
+qt_standard_project_setup(REQUIRES 6.8)
+
+if(ADVENTALLY_SANITIZE AND NOT MSVC)
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+endif()
+
+add_subdirectory(src/core)
+add_subdirectory(src/app)
+
+if(ADVENTALLY_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests/unit)
+endif()
+
+include(Packaging)

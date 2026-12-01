@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=AdvenTally
+GenericName=Tally Light Controller
+Comment=Tally lights, messaging and talkback for live video production
+Exec=AdvenTally
+Icon=org.adventally.AdvenTally
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=tally;atem;obs;vmix;broadcast;intercom;

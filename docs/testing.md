@@ -1,0 +1,58 @@
+# Testing
+
+## Contract tests (web-remote protocol)
+
+`tests/contract/` checks everything the web remote depends on (`docs/protocol-v1.md`). It runs against any server implementation and needs Node 22 or newer. It has no npm dependencies.
+
+```bash
+# v1 Node server (needs `npm install` in legacy/ once)
+cd tests/contract && npm test
+
+# C++ core
+ADVENTALLY_TARGET=core ADVENTALLY_CORE_BIN=/path/to/adventally npm test
+```
+
+Tests run one at a time. The tally tests start the ATEM simulator on `127.0.0.1:9910`, the port that v1 always uses for the ATEM.
+
+### Test-control interface (C++ core)
+
+The suite needs a way to perform admin actions on the server under test:
+
+- **legacy target:** the harness sends the old browser-admin WebSocket messages.
+- **core target:** the browser admin no longer exists, so the core has a **test mode** instead:
+
+```
+adventally --test-mode --port <port> --config <config.json>
+```
+
+In test mode the core:
+
+- serves HTTP and WebSocket on `127.0.0.1:<port>`;
+- loads the v1-format `config.json` at `<config>`, using the normal v1 → v2 migration path;
+- connects to the ATEM at `atemIp`, if one is set;
+- shows no UI;
+- reads **one JSON command per line on stdin**:
+
+| Command | Effect |
+|---|---|
+| `{"cmd":"sendChat","targets":"all"\|[3],"text":"…"}` | admin text message |
+| `{"cmd":"clearChat"}` | clear chat |
+| `{"cmd":"setStations","stations":[{"number":2,"showOnTally":true,"commsEnabled":true}]}` | set station flags |
+| `{"cmd":"disconnectSources"}` | disconnect all mixers |
+
+When stdin closes, the core exits cleanly.
+
+## ATEM simulator
+
+`tools/atem-sim/atem-sim.mjs` is an ATEM switcher simulated over UDP. It has no dependencies. You can use it as a library (see the header comment in the file) or interactively:
+
+```bash
+node tools/atem-sim/atem-sim.mjs --port 9910 --inputs 6
+# then type: p 2 (program) · v 3 (preview) · c (cut) · t (transition) · r 2 Jib (rename) · q
+```
+
+Point AdvenTally at the simulator machine's IP to run the full tally flow without hardware.
+
+## WebRTC audio spike (Phase 0)
+
+See `spikes/webrtc-recv-http/README.md`.

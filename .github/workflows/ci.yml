@@ -1,0 +1,170 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "phase-*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  QT_VERSION: "6.8.3"
+  QT_MODULES: "qthttpserver qtwebsockets"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Web-remote protocol contract, against the v1 Node server.
+  # (Phase 1 adds the same suite against the C++ core.)
+  # ---------------------------------------------------------------------------
+  contract:
+    name: Contract tests (v1 server)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: legacy/package-lock.json
+      - name: Install v1 server dependencies
+        working-directory: legacy
+        run: npm ci --omit=dev
+      - name: Run contract tests
+        working-directory: tests/contract
+        run: npm test
+
+  # ---------------------------------------------------------------------------
+  # Native build, unit tests, smoke test and packages on all three OSes.
+  # ---------------------------------------------------------------------------
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x64
+            os: ubuntu-24.04
+            qt_host: linux
+            qt_arch: linux_gcc_64
+            cmake_extra: ""
+          - name: Windows x64
+            os: windows-2022
+            qt_host: windows
+            qt_arch: win64_msvc2022_64
+            cmake_extra: ""
+          - name: macOS universal
+            os: macos-14
+            qt_host: mac
+            qt_arch: clang_64
+            cmake_extra: -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: ${{ matrix.qt_host }}
+          target: desktop
+          arch: ${{ matrix.qt_arch }}
+          modules: ${{ env.QT_MODULES }}
+          cache: true
+
+      - name: Install Ninja
+        run: python -m pip install ninja
+
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-0 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libwayland-dev \
+            libfontconfig1-dev libvulkan-dev
+
+      - name: MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        shell: bash
+        run: cmake --preset release ${{ matrix.cmake_extra }}
+
+      - name: Build
+        run: cmake --build --preset release
+
+      - name: Unit tests
+        run: ctest --preset release
+
+      - name: Smoke test (build tree)
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          case "$RUNNER_OS" in
+            Windows) exe=build/release/src/app/AdvenTally.exe ;;
+            macOS)   exe=build/release/src/app/AdvenTally.app/Contents/MacOS/AdvenTally ;;
+            *)       exe=build/release/src/app/AdvenTally ;;
+          esac
+          "$exe" --smoke-test
+
+      - name: Package
+        shell: bash
+        run: cd build/release && cpack
+
+      - name: Smoke test (packaged app, bundled Qt only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p pkgtest && cd pkgtest
+          case "$RUNNER_OS" in
+            Linux)
+              tar xzf ../build/release/AdvenTally-*.tar.gz
+              # Prove the bundle does not depend on the CI's Qt install.
+              env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 QT_QPA_PLATFORM=offscreen \
+                ./AdvenTally-*/bin/AdvenTally --smoke-test ;;
+            Windows)
+              unzip -q ../build/release/AdvenTally-*.zip
+              ./AdvenTally-*/bin/AdvenTally.exe --smoke-test ;;
+            macOS)
+              hdiutil attach ../build/release/AdvenTally-*.dmg -mountpoint /tmp/adv-dmg -nobrowse
+              codesign --verify --deep --strict /tmp/adv-dmg/AdvenTally.app
+              /tmp/adv-dmg/AdvenTally.app/Contents/MacOS/AdvenTally --smoke-test
+              hdiutil detach /tmp/adv-dmg ;;
+          esac
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: AdvenTally-${{ matrix.qt_host }}
+          path: |
+            build/release/AdvenTally-*.tar.gz
+            build/release/AdvenTally-*.zip
+            build/release/AdvenTally-*.dmg
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # AddressSanitizer + UBSan on Linux.
+  # ---------------------------------------------------------------------------
+  sanitizers:
+    name: ASan + UBSan (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          modules: ${{ env.QT_MODULES }}
+          cache: true
+      - run: python -m pip install ninja
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1-mesa-dev libxkbcommon-dev libvulkan-dev
+      - run: cmake --preset asan
+      - run: cmake --build --preset asan
+      - run: ctest --preset asan
