@@ -1,4 +1,5 @@
 find_package(Qt6 REQUIRED COMPONENTS Test)
+file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/test-logs")
 
 function(adventally_add_test name)
     qt_add_executable(${name} ${name}.cpp unbuffered_output.cpp)
@@ -10,7 +11,9 @@ function(adventally_add_test name)
     if(NOT MSVC)
         target_compile_options(${name} PRIVATE -Wno-conversion -Wno-sign-conversion)
     endif()
-    add_test(NAME ${name} COMMAND ${name})
+    # Log to a file as well as the console, so CI can show the log of the
+    # run that actually failed (see "Diagnose failing unit tests").
+    add_test(NAME ${name} COMMAND ${name} -o "${CMAKE_BINARY_DIR}/test-logs/${name}.log,txt" -o -,txt)
 endfunction()
 
 adventally_add_test(tst_tally)
