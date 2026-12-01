@@ -1,0 +1,490 @@
+/* ------------------------------------------------------------------ *
+ * AdvenTally - utilitarian "2010 admin panel" serif theme.
+ * Inspired by OpenWRT LuCI: boxed fieldsets, beveled controls,
+ * tight tables, no rounded-everything fluff.
+ * ------------------------------------------------------------------ */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Georgia, "Times New Roman", "Liberation Serif", serif;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #1a1a1a;
+  background: #d7d7d7;
+}
+
+a { color: #2a4d7a; }
+
+/* ---- Header bar ---- */
+#header {
+  background: #33373b;
+  background: linear-gradient(#43484d, #2c3034);
+  border-bottom: 3px solid #1d2023;
+  color: #f4f4f4;
+  padding: 8px 14px;
+}
+#header .title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: bold;
+  letter-spacing: 0.3px;
+}
+#header .title-logo {
+  display: block;
+  width: 28px;
+  height: 25px;
+  flex-shrink: 0;
+}
+#header .subtitle {
+  font-size: 12px;
+  font-style: italic;
+  color: #c4c8cc;
+}
+#header .nav {
+  margin-top: 4px;
+  font-size: 13px;
+}
+#header .nav a {
+  color: #cfe0f4;
+  text-decoration: none;
+  margin-right: 12px;
+}
+#header .nav a:hover { text-decoration: underline; }
+
+/* ---- Layout ---- */
+.container {
+  max-width: 860px;
+  margin: 14px auto;
+  padding: 0 12px;
+}
+
+/* ---- Tab strip (LuCI-style folder tabs) ---- */
+ul.tabs {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 0 0 -1px 0;
+  padding: 0 0 0 4px;
+  border-bottom: 1px solid #9a9a9a;
+}
+ul.tabs li { margin: 0; }
+ul.tabs a.tab-link {
+  display: block;
+  padding: 7px 18px;
+  text-decoration: none;
+  font-weight: bold;
+  font-size: 14px;
+  color: #444;
+  background: linear-gradient(#ededed, #d6d6d6);
+  border: 1px solid #9a9a9a;
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+}
+ul.tabs a.tab-link:hover { background: linear-gradient(#f4f4f4, #e0e0e0); }
+ul.tabs a.tab-link.active {
+  color: #1a1a1a;
+  background: #fbfbfb;
+  padding-bottom: 8px; /* overlap the strip's bottom border */
+  margin-bottom: -1px;
+}
+
+.tab-panel { display: none; }
+.tab-panel.is-active { display: block; padding-top: 16px; }
+
+/* ---- Fieldset panels ---- */
+fieldset.panel {
+  border: 1px solid #9a9a9a;
+  background: #fbfbfb;
+  margin: 0 0 16px 0;
+  padding: 10px 14px 14px;
+  box-shadow: 0 1px 0 #ffffff inset;
+}
+fieldset.panel > legend {
+  font-weight: bold;
+  font-size: 16px;
+  letter-spacing: 0.3px;
+  color: #ffffff;
+  background: #3a6ea5;
+  background: linear-gradient(#5a86b8, #356ba0);
+  border: 1px solid #2c5580;
+  border-radius: 3px;
+  padding: 4px 14px;
+  margin-left: -2px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+.panel .hint {
+  color: #666;
+  font-size: 12px;
+  font-style: italic;
+  margin: 0 0 10px;
+}
+
+/* ---- Form rows ---- */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.row label.field {
+  width: 150px;
+  font-weight: bold;
+  color: #333;
+}
+input[type="text"], input[type="number"], select, textarea {
+  font-family: inherit;
+  font-size: 14px;
+  padding: 4px 6px;
+  border: 1px solid #8a8a8a;
+  background: #fff;
+  color: #111;
+}
+input[type="text"]:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: #3a6ea5;
+  box-shadow: 0 0 0 1px #3a6ea5 inset;
+}
+.grow { flex: 1 1 180px; min-width: 120px; }
+
+/* ---- Beveled buttons ---- */
+button, .btn {
+  font-family: inherit;
+  font-size: 14px;
+  padding: 4px 14px;
+  color: #222;
+  background: #f2f2f2;
+  background: linear-gradient(#fdfdfd, #dcdcdc);
+  border: 1px solid #8a8a8a;
+  border-radius: 2px;
+  cursor: pointer;
+}
+button:hover, .btn:hover { background: linear-gradient(#ffffff, #e6e6e6); }
+button:active { background: linear-gradient(#dcdcdc, #ededed); }
+button.primary {
+  color: #fff;
+  background: linear-gradient(#5a86b8, #3a6ea5);
+  border-color: #2c5580;
+}
+button.primary:hover { background: linear-gradient(#6a94c4, #427ab4); }
+button.danger {
+  color: #fff;
+  background: linear-gradient(#c0573f, #a23a23);
+  border-color: #862e1b;
+}
+
+/* ---- Tables ---- */
+table.cbi {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0;
+}
+table.cbi th, table.cbi td {
+  border: 1px solid #c2c2c2;
+  padding: 5px 7px;
+  text-align: left;
+  vertical-align: middle;
+}
+table.cbi th {
+  background: #e4e4e4;
+  background: linear-gradient(#eeeeee, #dcdcdc);
+  font-weight: bold;
+  font-size: 13px;
+}
+table.cbi tr:nth-child(even) td { background: #f4f4f4; }
+table.cbi input[type="text"] { width: 100%; }
+
+/* ---- Status pills ---- */
+.status {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid #888;
+  border-radius: 2px;
+  font-size: 13px;
+  font-weight: bold;
+}
+.status.connected    { background: #cdeccd; border-color: #4a8a4a; color: #1d5d1d; }
+.status.connecting   { background: #f6e9c0; border-color: #b59030; color: #7a5d10; }
+.status.disconnected { background: #e9d2d2; border-color: #a35454; color: #7a2020; }
+
+/* ---- Group chat (admin Communications) ---- */
+.chat-panel .chat-log {
+  height: 360px;
+  overflow-y: auto;
+  border: 1px solid #c2c2c2;
+  background: #fff;
+  padding: 8px;
+  margin: 0 0 10px;
+}
+.chat-log .empty {
+  color: #777;
+  font-style: italic;
+  text-align: center;
+  margin-top: 24px;
+}
+.chat-log .chatline {
+  margin: 0 0 8px;
+  padding: 7px 9px;
+  border: 1px solid #c2c2c2;
+  background: #f7f7f7;
+}
+.chat-log .chatline.controller {
+  background: #f3f7fb;
+  border-left: 3px solid #3a6ea5;
+}
+.chat-log .chatline.operator {
+  background: #f4f8ef;
+  border-left: 3px solid #5a8a3a;
+}
+.chat-log .chatline.pending {
+  background: #fffdf2;
+  border-color: #c9a86a;
+}
+.chat-log .meta {
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 3px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.chat-log .meta .who { font-weight: bold; color: #2a4d7a; }
+.chat-log .chatline.operator .meta .who { color: #3d6a28; }
+.chat-log .body {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.chat-log .ack-badge {
+  font-weight: bold;
+  font-size: 12px;
+  white-space: nowrap;
+  color: #1d5d1d;
+}
+.chat-log .ack-badge.pending-ack {
+  color: #7a5d10;
+}
+.chat-log .ack-details {
+  font-size: 12px;
+  color: #555;
+}
+.chat-log .ack-details summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: #2a4d7a;
+  list-style: none;
+}
+.chat-log .ack-details summary::-webkit-details-marker { display: none; }
+.chat-log .ack-details summary::before {
+  content: '▸ ';
+  font-size: 10px;
+}
+.chat-log .ack-details[open] summary::before { content: '▾ '; }
+.chat-log .ack-list {
+  margin: 4px 0 0;
+  padding: 4px 6px;
+  border: 1px solid #c2c2c2;
+  background: #fff;
+  max-height: 120px;
+  overflow-y: auto;
+  min-width: 140px;
+}
+.chat-log .ack-list + .ack-list { margin-top: 4px; }
+.chat-log .ack-list ul {
+  margin: 2px 0 0;
+  padding-left: 16px;
+}
+.chat-log .ack-list.waiting strong { color: #7a5d10; }
+.chat-log .ack-list.acked strong { color: #1d5d1d; }
+
+.muted { color: #777; font-style: italic; }
+.footer {
+  text-align: center;
+  color: #555;
+  font-size: 12px;
+  margin: 18px 0;
+}
+
+/* Theme toggle link in the header */
+#header .nav a.theme-toggle { float: right; margin-right: 0; }
+
+/* ------------------------------------------------------------------ *
+ * Dark theme (admin panel). Activated by the `dark` class on <html>.
+ * Neutral dark-grey surfaces; the accents (legend chips, primary
+ * buttons, focus rings, links) deliberately stay blue.
+ * ------------------------------------------------------------------ */
+.dark body { background: #121212; color: #d0d0d0; }
+.dark a { color: #6f9bc8; }
+
+.dark fieldset.panel > legend {
+  background: #2f5c8a;
+  background: linear-gradient(#4a74a0, #2a5680);
+  border-color: #1e4060;
+}
+.dark button.primary {
+  background: linear-gradient(#4a74a0, #2f5c8a);
+  border-color: #1e4060;
+}
+.dark button.primary:hover { background: linear-gradient(#5a84b0, #3668a0); }
+
+.dark #header {
+  background: #1c1c1c;
+  background: linear-gradient(#242424, #161616);
+  border-bottom-color: #0a0a0a;
+}
+
+.dark ul.tabs { border-bottom-color: #333333; }
+.dark ul.tabs a.tab-link {
+  color: #b0b0b0;
+  background: linear-gradient(#262626, #1a1a1a);
+  border-color: #333333;
+}
+.dark ul.tabs a.tab-link:hover { background: linear-gradient(#2e2e2e, #202020); }
+.dark ul.tabs a.tab-link.active {
+  color: #f0f0f0;
+  background: #1a1a1a;
+}
+
+.dark fieldset.panel {
+  background: #1a1a1a;
+  border-color: #333333;
+  box-shadow: 0 1px 0 #252525 inset;
+}
+.dark .panel .hint { color: #8e8e8e; }
+.dark .row label.field { color: #c0c0c0; }
+
+.dark input[type="text"],
+.dark input[type="number"],
+.dark select,
+.dark textarea {
+  background: #0e0e0e;
+  border-color: #3f3f3f;
+  color: #e2e2e2;
+}
+.dark input[type="text"]:focus,
+.dark input[type="number"]:focus,
+.dark select:focus,
+.dark textarea:focus {
+  border-color: #4a74a0;
+  box-shadow: 0 0 0 1px #4a74a0 inset;
+}
+
+.dark button, .dark .btn {
+  color: #e2e2e2;
+  background: linear-gradient(#303030, #1e1e1e);
+  border-color: #444444;
+}
+.dark button:hover, .dark .btn:hover { background: linear-gradient(#3a3a3a, #262626); }
+.dark button:active { background: linear-gradient(#1e1e1e, #303030); }
+/* .primary and .danger keep their accent gradients - readable on dark too */
+
+.dark table.cbi th {
+  background: linear-gradient(#303030, #1e1e1e);
+  color: #e2e2e2;
+}
+.dark table.cbi th, .dark table.cbi td { border-color: #333333; }
+.dark table.cbi td { background: #1a1a1a; }
+.dark table.cbi tr:nth-child(even) td { background: #222222; }
+
+.dark .chat-panel .chat-log {
+  background: #0e0e0e;
+  border-color: #333333;
+}
+.dark .chat-log .empty { color: #8e8e8e; }
+.dark .chat-log .chatline {
+  background: #1a1a1a;
+  border-color: #333333;
+  color: #e2e2e2;
+}
+.dark .chat-log .chatline.controller {
+  background: #181c24;
+  border-left-color: #4a74a0;
+}
+.dark .chat-log .chatline.operator {
+  background: #181c18;
+  border-left-color: #7a9a5a;
+}
+.dark .chat-log .chatline.pending {
+  background: #262218;
+  border-color: #4a4330;
+}
+.dark .chat-log .meta { color: #8e8e8e; }
+.dark .chat-log .meta .who { color: #6f9bc8; }
+.dark .chat-log .chatline.operator .meta .who { color: #b6d98a; }
+.dark .chat-log .ack-badge { color: #7fdf7f; }
+.dark .chat-log .ack-badge.pending-ack { color: #e6c97a; }
+.dark .chat-log .ack-details { color: #8e8e8e; }
+.dark .chat-log .ack-details summary { color: #6f9bc8; }
+.dark .chat-log .ack-list {
+  background: #0e0e0e;
+  border-color: #333333;
+  color: #e2e2e2;
+}
+.dark .chat-log .ack-list.waiting strong { color: #e6c97a; }
+.dark .chat-log .ack-list.acked strong { color: #7fdf7f; }
+
+.dark .muted { color: #8e8e8e; }
+.dark .footer { color: #7a7a7a; }
+
+/* ---- Connect tab (LAN IPs + QR) ---- */
+.connect-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.connect-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid #d0d0d0;
+}
+.connect-item:first-child { border-top: none; padding-top: 0; }
+.connect-qr {
+  flex: 0 0 auto;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid #c8c8c8;
+  line-height: 0;
+}
+.connect-qr img,
+.connect-qr canvas {
+  display: block;
+}
+.connect-info {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.connect-ip {
+  font-weight: bold;
+  font-size: 16px;
+  color: #1a1a1a;
+  margin-bottom: 4px;
+}
+.connect-url {
+  word-break: break-all;
+  font-size: 13px;
+  color: #2c5580;
+}
+.connect-url:hover { text-decoration: underline; }
+
+.dark .connect-item { border-top-color: #333333; }
+.dark .connect-qr { border-color: #444444; }
+.dark .connect-ip { color: #e8e8e8; }
+.dark .connect-url { color: #6f9bc8; }
+
+/* Status pills: keep meaning, soften for the dark surface */
+.dark .status.connected    { background: #1a321a; border-color: #3f7a3f; color: #b6e0b6; }
+.dark .status.connecting   { background: #342e16; border-color: #8a6e22; color: #e6c97a; }
+.dark .status.disconnected { background: #321a1a; border-color: #8a4040; color: #e0b6b6; }

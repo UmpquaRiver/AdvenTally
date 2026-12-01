@@ -1,0 +1,97 @@
+{
+  "name": "adventally",
+  "version": "1.0.0",
+  "description": "Cross-platform tally light system for Blackmagic ATEM mixers with a web admin panel and mobile tally displays.",
+  "type": "module",
+  "main": "electron-main.cjs",
+  "scripts": {
+    "start": "node server.js",
+    "electron": "electron .",
+    "pack:mac": "electron-builder --mac dir",
+    "dist:mac": "electron-builder --mac",
+    "icon:mac": "node scripts/prepare-mac-icon.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "cpu": [
+    "x64",
+    "arm64",
+    "arm",
+    "ia32"
+  ],
+  "keywords": [
+    "atem",
+    "tally",
+    "blackmagic",
+    "broadcast",
+    "cross-platform"
+  ],
+  "author": "AdvenTally",
+  "dependencies": {
+    "atem-connection": "^3.5.0",
+    "express": "^4.19.2",
+    "threadedclass": "^1.4.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^36.4.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.adventally.app",
+    "productName": "AdvenTally",
+    "copyright": "Copyright © AdvenTally",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron-main.cjs",
+      "server.js",
+      "public/**/*",
+      "package.json",
+      "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
+      "!**/node_modules/.bin"
+    ],
+    "asar": false,
+    "npmRebuild": false,
+    "afterPack": "./scripts/afterPack.cjs",
+    "mac": {
+      "category": "public.app-category.video",
+      "icon": "build/icon.png",
+      "target": [
+        "dmg",
+        "dir"
+      ],
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "AdvenTally connects to Blackmagic ATEM mixers and serves tally displays on your local network."
+      }
+    },
+    "dmg": {
+      "title": "AdvenTally",
+      "icon": "build/icon.png",
+      "contents": [
+        {
+          "x": 140,
+          "y": 180,
+          "type": "file"
+        },
+        {
+          "x": 400,
+          "y": 180,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    }
+  }
+}

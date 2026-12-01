@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AdvenTally - Admin</title>
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <script>
+    // Apply saved theme before first paint to avoid a flash.
+    try {
+      if (localStorage.getItem('adminTheme') === 'dark') {
+        document.documentElement.classList.add('dark')
+      }
+    } catch (e) { /* ignore */ }
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="header">
+    <div class="title">
+      <img src="/icons/logo.png" alt="" class="title-logo" width="28" height="25">
+      AdvenTally
+    </div>
+    <div class="nav">
+      <a href="/admin">Admin</a>
+      <a href="/" target="_blank">Tally  &raquo;</a>
+      <a href="#" id="themeToggle" class="theme-toggle">🌙 Dark</a>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <ul class="tabs">
+      <li><a href="#" class="tab-link active" data-tab="setup">Setup</a></li>
+      <li><a href="#" class="tab-link" data-tab="comms">Communications</a></li>
+      <li><a href="#" class="tab-link" data-tab="connect">Connect</a></li>
+    </ul>
+
+    <div class="tab-panel is-active" id="tab-setup">
+
+    <fieldset class="panel">
+      <legend>Mixer Connection</legend>
+      <p class="hint">Enter the IP address or hostname of the Blackmagic ATEM switcher on your network.</p>
+      <div class="row">
+        <label class="field" for="ip">ATEM Address</label>
+        <input type="text" id="ip" class="grow" placeholder="e.g. 192.168.1.240" autocomplete="off">
+        <button class="primary" id="connectBtn">Connect</button>
+        <button id="disconnectBtn">Disconnect</button>
+      </div>
+      <div class="row">
+        <label class="field">Status</label>
+        <span id="statusPill" class="status disconnected">Disconnected</span>
+        <span id="modelInfo" class="muted"></span>
+      </div>
+      <div class="row" id="errorRow" style="display:none">
+        <label class="field">Last Error</label>
+        <span id="errorText" class="muted"></span>
+      </div>
+      <div class="row">
+        <label class="field" for="meIndex">Mix Effect Bus</label>
+        <select id="meIndex">
+          <option value="0">M/E 1 (default)</option>
+          <option value="1">M/E 2</option>
+          <option value="2">M/E 3</option>
+          <option value="3">M/E 4</option>
+        </select>
+        <span class="muted">Which program/preview bus drives the tally.</span>
+      </div>
+    </fieldset>
+
+    <fieldset class="panel">
+      <legend>Cameras</legend>
+      <p class="hint">Inputs and names sync from the ATEM.</p>
+      <table class="cbi" id="camTable">
+        <thead>
+          <tr>
+            <th style="width:60px">Tally</th>
+            <th style="width:80px">Operated</th>
+            <th style="width:70px">Input</th>
+            <th>Name</th>
+          </tr>
+        </thead>
+        <tbody id="camBody">
+          <tr><td colspan="4" class="muted">No inputs yet.</td></tr>
+        </tbody>
+      </table>
+      <div class="row">
+        <button class="primary" id="saveCamsBtn">Save Camera Settings</button>
+      </div>
+    </fieldset>
+
+    </div><!-- /tab-setup -->
+
+    <div class="tab-panel" id="tab-comms">
+
+    <fieldset class="panel chat-panel">
+      <legend>Messaging</legend>
+      <p class="hint">Shared chat with actively operated cameras.</p>
+      <div id="adminChatLog" class="chat-log"></div>
+      <div class="row">
+        <label class="field" for="msgTarget">To</label>
+        <select id="msgTarget"></select>
+        <input type="text" id="msgText" class="grow" placeholder="Type a message" maxlength="200">
+        <button class="primary" id="sendMsgBtn">Send</button>
+      </div>
+      <div class="row">
+        <button id="clearAllBtn">Clear Chat History</button>
+      </div>
+    </fieldset>
+
+    </div><!-- /tab-comms -->
+
+    <div class="tab-panel" id="tab-connect">
+
+    <fieldset class="panel">
+      <legend>Network Access</legend>
+      <p class="hint">Scan a QR code on another device on the same network to open this admin panel.</p>
+      <div id="connectAddresses" class="connect-list"></div>
+    </fieldset>
+
+    </div><!-- /tab-connect -->
+
+  </div>
+
+  <script src="lib/qrcode.min.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
