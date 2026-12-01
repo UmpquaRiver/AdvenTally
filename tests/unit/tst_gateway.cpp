@@ -135,8 +135,16 @@ private slots:
         QCOMPARE(v1.count(u"hb"_s), 0);       // v1 clients never see v2 messages
 
         v2.send({{"v"_L1, 2}, {"type"_L1, u"audio.ready"_s}, {"ready"_L1, true}});
-        QTRY_VERIFY(m_gw->clients().size() == 2 && m_gw->clients().at(1).audioReady);
-        const ClientInfo info = m_gw->clients().at(1);
+        // The two sockets may be accepted in either order: find the v2 one by id.
+        auto findV2 = [this]() -> std::optional<ClientInfo> {
+            for (const auto &c : m_gw->clients())
+                if (c.clientId == u"abc"_s)
+                    return c;
+            return std::nullopt;
+        };
+        QTRY_VERIFY(findV2() && findV2()->audioReady);
+        QCOMPARE(m_gw->clients().size(), 2);
+        const ClientInfo info = *findV2();
         QVERIFY(info.v2);
         QCOMPARE(info.clientId, u"abc"_s);
         QCOMPARE(info.stationNumber, std::optional<int>(3));
