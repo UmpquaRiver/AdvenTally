@@ -5,6 +5,8 @@ qt_add_executable(adventally
 
 set_target_properties(adventally PROPERTIES
     OUTPUT_NAME "AdvenTally"
+    # Qt sets CMAKE_RUNTIME_OUTPUT_DIRECTORY on Windows; keep one layout on every OS.
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
     WIN32_EXECUTABLE ON
     MACOSX_BUNDLE ON
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/packaging/macos/Info.plist.in"

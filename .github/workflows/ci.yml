@@ -60,7 +60,7 @@ jobs:
             os: macos-15
             qt_host: mac
             qt_arch: clang_64
-            cmake_extra: -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
+            cmake_extra: "'-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0"
     steps:
       - uses: actions/checkout@v4
 
