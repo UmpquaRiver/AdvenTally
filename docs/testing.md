@@ -53,6 +53,19 @@ node tools/atem-sim/atem-sim.mjs --port 9910 --inputs 6
 
 Point AdvenTally at the simulator machine's IP to run the full tally flow without hardware.
 
-## WebRTC audio spike (Phase 0)
+## C++ unit and integration tests
 
-See `spikes/webrtc-recv-http/README.md`.
+```bash
+ctest --preset debug                      # all
+ctest --preset debug -L integration       # only tests that need Node (ATEM simulator)
+```
+
+`tst_atemconnection` runs the C++ ATEM client against `tools/atem-sim` over UDP on `127.0.0.1:19910`. It is skipped at configure time if `node` is not installed.
+
+## Real-device spikes (Phase 0)
+
+See `spikes/README.md` for:
+
+- (a) WebRTC audio on phones over HTTP;
+- (b) the C++ ATEM client against real switchers (`atem-probe`);
+- (c) macOS permissions across updates.

@@ -18,6 +18,8 @@ The receiver was loaded from `http://<LAN-IP>:8099/recv`, a real insecure origin
 
 ### Run it on phones (about 10 minutes)
 
+The test pages are in `spikes/webrtc-recv-http/`.
+
 On the computer:
 
 ```bash
@@ -62,6 +64,37 @@ Audio stopping while the screen is locked is **expected and accepted** (decision
 - **The computer's browser stands in for the C++ core.** It is the offerer with a send-only Opus track, one peer connection per phone, no STUN/TURN, and push-to-talk done by enabling and disabling the track.
 - **mDNS names are replaced with the real LAN IP.** Desktop browsers hide their IP behind a `*.local` mDNS name, so the spike server swaps it for the computer's real LAN IP, which is what the core will advertise.
 - **Not covered here:** whether **libdatachannel** works with Safari. That is checked at the start of Phase 4.
+
+## Spike (b): C++ ATEM client against real switchers
+
+**Built:** the C++ client is in `src/core/adapters/atem/`.
+
+**Already verified (2026-12-01):**
+
+- Unit tests (`tst_atemprotocol`) cover packet framing and every decoded command, including malformed input.
+- The integration test (`tst_atemconnection`) runs against `tools/atem-sim` and covers:
+  - handshake and initial state;
+  - cut, transition and rename;
+  - leaving *Connected* within 5 s when the switcher vanishes;
+  - automatic reconnection.
+
+**Still to do:** confirm it with real hardware. With a debug build:
+
+```bash
+./build/debug/tools/atem-probe/atem-probe 10.1.10.12 --seconds 60
+```
+
+While it runs, cut, auto-transition and rename an input on the switcher. Every change should print within a frame or two. Then unplug the switcher's network cable for about 10 s and reconnect it: the probe should print `Connecting`, then `Connected` again.
+
+Please record:
+
+- the model;
+- the firmware/protocol version the probe prints;
+- whether `switcher tally` matches what the switcher's own tally outputs show.
+
+| Model | Firmware | Connects | Tally correct | Recovers after unplug |
+|---|---|---|---|---|
+| | | | | |
 
 ## Spike (c): macOS keeps permissions across updates
 

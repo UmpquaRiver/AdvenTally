@@ -28,6 +28,7 @@ endif()
 
 add_subdirectory(src/core)
 add_subdirectory(src/app)
+add_subdirectory(tools/atem-probe)
 
 if(ADVENTALLY_BUILD_TESTS)
     enable_testing()

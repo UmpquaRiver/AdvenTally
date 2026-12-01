@@ -4,7 +4,24 @@ function(adventally_add_test name)
     qt_add_executable(${name} ${name}.cpp)
     target_link_libraries(${name} PRIVATE AdvenTally::core Qt6::Test)
     adventally_set_warnings(${name})
+    # Qt Test's QTRY_* macros trip -Wconversion inside Qt's own headers (6.8).
+    if(NOT MSVC)
+        target_compile_options(${name} PRIVATE -Wno-conversion -Wno-sign-conversion)
+    endif()
     add_test(NAME ${name} COMMAND ${name})
 endfunction()
 
 adventally_add_test(tst_tally)
+adventally_add_test(tst_atemprotocol)
+
+# Integration test against the Node ATEM simulator (skipped if Node is missing).
+find_program(NODE_EXECUTABLE node)
+if(NODE_EXECUTABLE)
+    adventally_add_test(tst_atemconnection)
+    target_compile_definitions(tst_atemconnection PRIVATE
+        ADVENTALLY_NODE="${NODE_EXECUTABLE}"
+        ADVENTALLY_ATEM_SIM="${CMAKE_SOURCE_DIR}/tools/atem-sim/atem-sim.mjs")
+    set_tests_properties(tst_atemconnection PROPERTIES TIMEOUT 60 LABELS integration)
+else()
+    message(STATUS "Node.js not found: skipping tst_atemconnection")
+endif()

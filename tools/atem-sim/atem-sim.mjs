@@ -45,9 +45,11 @@ export function encodeCommand (name, body) {
   return buf
 }
 
+// Fixed-size, NUL-padded field. Like real switchers, a value that fills the
+// whole field (e.g. a 4-character short name) has no terminator.
 function fixedString (str, len) {
   const b = Buffer.alloc(len)
-  b.write(String(str).slice(0, len - 1), 0, 'utf8')
+  b.write(String(str), 0, len, 'utf8')
   return b
 }
 
