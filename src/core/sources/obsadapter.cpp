@@ -106,7 +106,10 @@ void ObsAdapter::connectNow()
     connect(m_socket, &QWebSocket::disconnected, this, [this] {
         if (!m_socket)
             return;
-        if (m_socket->closeCode() == kAuthenticationFailed)
+        // 4009 is outside Qt's CloseCode enum: compare as a number, and
+        // accept OBS's reason text too.
+        if (static_cast<int>(m_socket->closeCode()) == kAuthenticationFailed
+            || m_socket->closeReason().contains(u"Authentication"_s, Qt::CaseInsensitive))
             dropConnection(SourceStatus::Failed, u"OBS rejected the password"_s, Retry::Slowly);
         else
             dropConnection(SourceStatus::Connecting,

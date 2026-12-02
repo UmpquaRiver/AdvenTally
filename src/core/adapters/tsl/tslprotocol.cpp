@@ -7,7 +7,7 @@ namespace adv::tsl {
 
 namespace {
 
-constexpr char kDle = char(0xFE);
+constexpr char kDle = '\xFE';
 constexpr char kStx = 0x02;
 
 quint8 byteAt(QByteArrayView d, qsizetype i) { return static_cast<quint8>(d[i]); }

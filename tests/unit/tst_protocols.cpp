@@ -44,7 +44,7 @@ private slots:
         // Too short, or an invalid header.
         QVERIFY(tsl::parseV31Datagram(a.left(10)).isEmpty());
         QByteArray bad = a;
-        bad[0] = char(0xFF);
+        bad[0] = '\xFF';
         QVERIFY(tsl::parseV31Datagram(bad).isEmpty());
         bad = a;
         bad[1] = char(0x40); // reserved bit set
@@ -111,7 +111,7 @@ private slots:
         const QByteArray p1 = tsl::encodeV50(0, {{.index = 0x01FE, .left = tsl::Red, .text = u"Stuffed"_s}});
         const QByteArray p2 = tsl::encodeV50(0, {{.index = 2, .left = tsl::Green, .text = u"Next"_s}});
         const QByteArray wire = tsl::wrapV50ForTcp(p1) + "\xFE" "\x07" + tsl::wrapV50ForTcp(p2);
-        QVERIFY(wire.count(char(0xFE)) > 3);
+        QVERIFY(wire.count('\xFE') > 3);
         tsl::V50StreamDecoder d;
         QList<tsl::DisplayUpdate> got;
         for (const char c : wire)
