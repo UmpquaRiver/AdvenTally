@@ -48,9 +48,6 @@ QtObject {
     readonly property color tallyUnknown: dark ? "#363636" : "#8a8a8a"
     readonly property color tallyText: "#ffffff"
 
-    /** Accent colors a station can have (admin only). */
-    readonly property var stationColors: ["#e53935", "#fb8c00", "#fdd835", "#43a047", "#00acc1", "#1e88e5",
-                                          "#8e24aa", "#d81b60", "#6d4c41", "#757575"]
 
     function tallyColor(state) {
         switch (state) {

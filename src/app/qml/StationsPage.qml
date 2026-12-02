@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Stations: the operating positions remotes show. A list on the left; the
-// selected station's settings on the right (number, name, color, flags and
+// selected station's settings on the right (number, name, flags and
 // the switcher inputs it follows).
 import QtQuick
 import QtQuick.Controls
@@ -111,7 +111,6 @@ Page {
                     required property string uid
                     required property int number
                     required property string name
-                    required property string color
                     required property string tally
                     required property bool showOnTally
                     required property string bindingText
@@ -121,27 +120,18 @@ Page {
 
                     contentItem: RowLayout {
                         spacing: 10
-                        // Number in its tally color, with the station color underneath.
+                        // Number in its tally color.
                         Rectangle {
                             implicitWidth: 30
                             implicitHeight: 26
                             radius: Theme.radius
                             color: Theme.tallyColor(row.tally)
                             opacity: row.showOnTally ? 1 : 0.45
-                            clip: true
                             Label {
                                 anchors.centerIn: parent
                                 text: row.number
                                 font.weight: Font.Bold
                                 color: Theme.tallyText
-                            }
-                            Rectangle {
-                                visible: row.color.length > 0
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                height: 3
-                                color: row.color || "transparent"
                             }
                         }
                         ColumnLayout {

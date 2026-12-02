@@ -41,7 +41,6 @@ Item {
             const number = findChild(editor, "numberBox")
             compare(number.value, 5) // the next free number
             findChild(editor, "nameField").text = "Crane"
-            editor.color = "#43a047"
             verify(editor.canSave)
             page.save()
             tryCompare(testCore.stations, "count", 5)
@@ -49,7 +48,6 @@ Item {
             compare(added.number, 5)
             compare(added.name, "Crane")
             compare(added.customName, "Crane")
-            compare(added.color, "#43a047")
             compare(added.bindings.length, 1)
             compare(added.bindings[0].source, "sim-1")
             compare(added.bindings[0].input, "5")

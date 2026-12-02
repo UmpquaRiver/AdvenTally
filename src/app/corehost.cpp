@@ -29,7 +29,7 @@ QVariantList intList(const QList<int> &values)
 
 CoreHost::CoreHost(QObject *parent)
     : QObject(parent),
-      m_stations("uid", {"number", "name", "customName", "color", "tally", "showOnTally", "commsEnabled",
+      m_stations("uid", {"number", "name", "customName", "tally", "showOnTally", "commsEnabled",
                         "bindings", "bindingText", "devices", "audioDevices", "unacked"}),
       m_sources("sourceId", {"type", "typeName", "name", "isEnabled", "summary", "params", "status", "detail",
                        "inputCount"}),
@@ -178,7 +178,6 @@ void CoreHost::apply(const CoreSnapshot &snap)
             {u"number"_s, view.number},
             {u"name"_s, view.name},
             {u"customName"_s, st->name},
-            {u"color"_s, st->color},
             {u"tally"_s, QString(toWireName(view.state))},
             {u"showOnTally"_s, view.showOnTally},
             {u"commsEnabled"_s, view.commsEnabled},
@@ -259,7 +258,6 @@ void CoreHost::saveStation(const QVariantMap &map)
     st.id = QUuid::fromString(map.value(u"uid"_s).toString());
     st.number = map.value(u"number"_s).toInt();
     st.name = map.value(u"name"_s).toString();
-    st.color = map.value(u"color"_s).toString();
     st.showOnTally = map.value(u"showOnTally"_s, true).toBool();
     st.commsEnabled = map.value(u"commsEnabled"_s, true).toBool();
     for (const auto &b : map.value(u"bindings"_s).toList()) {

@@ -79,7 +79,7 @@ See [`docs/testing.md`](docs/testing.md).
 |---|---|
 | **Live** (Ctrl+1) | Switcher status, every station's tally, and the chat with operators. Click stations to choose who the next message goes to (none chosen: everyone); hover a station for its remotes and flags. |
 | **Switchers** (Ctrl+2) | Add, edit, enable and remove tally sources: ATEM, vMix, OBS, TSL, simulator. |
-| **Stations** (Ctrl+3) | Number, name, color, tally and comms flags, and which switcher inputs each station follows. |
+| **Stations** (Ctrl+3) | Number, name, tally and comms flags, and which switcher inputs each station follows. |
 | **Devices** (Ctrl+4) | Connected remotes: assign a station, disconnect, round-trip time. QR codes for phones. |
 | **Settings** (Ctrl+5) | Web port, light or dark theme, tray behaviour. |
 

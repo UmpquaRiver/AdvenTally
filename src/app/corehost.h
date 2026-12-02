@@ -22,7 +22,7 @@ class CoreHost : public QObject {
     QML_NAMED_ELEMENT(CoreHost)
     QML_UNCREATABLE("Created by main.cpp")
 
-    /** uid, number, name, customName, color, tally, showOnTally, commsEnabled,
+    /** uid, number, name, customName, tally, showOnTally, commsEnabled,
      *  bindings [{source, input}], bindingText, devices, audioDevices, unacked */
     Q_PROPERTY(RowModel *stations READ stations CONSTANT)
     /** sourceId, type, typeName, name, isEnabled, summary, params, status, detail, inputCount */
@@ -69,7 +69,7 @@ public:
     Q_INVOKABLE void clearChat();
 
     // ---- Stations -----------------------------------------------------------
-    /** Add (no uid) or replace a station: {uid, number, name, color, showOnTally, commsEnabled, bindings}. */
+    /** Add (no uid) or replace a station: {uid, number, name, showOnTally, commsEnabled, bindings}. */
     Q_INVOKABLE void saveStation(const QVariantMap &station);
     Q_INVOKABLE void removeStation(const QString &id);
     Q_INVOKABLE void setStationFlags(int number, bool showOnTally, bool commsEnabled);

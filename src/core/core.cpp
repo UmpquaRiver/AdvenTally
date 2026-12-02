@@ -295,7 +295,6 @@ void Core::upsertStation(const Station &station)
     }
     Station st = station;
     st.name = st.name.trimmed();
-    st.color = normalizeColor(st.color);
     QList<Station> stations = m_config.stations;
     auto it = st.id.isNull() ? stations.end()
                              : std::find_if(stations.begin(), stations.end(),

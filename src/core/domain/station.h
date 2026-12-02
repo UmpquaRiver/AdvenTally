@@ -28,8 +28,6 @@ struct Station {
     QString name;
     bool showOnTally = true;  ///< v1 "enabled"
     bool commsEnabled = true; ///< v1 "operated": may send, receive and ack messages
-    /** Admin-only accent color, "#rrggbb"; empty for the default. */
-    QString color;
     QList<Binding> bindings;
 
     friend bool operator==(const Station &, const Station &) = default;

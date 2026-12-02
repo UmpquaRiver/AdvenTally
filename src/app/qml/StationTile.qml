@@ -13,7 +13,6 @@ AbstractButton {
     property int number
     property string name
     property string tally: "off"
-    property string accent
     property bool showOnTally: true
     property bool commsEnabled: true
     property int devices
@@ -86,15 +85,6 @@ AbstractButton {
                         color: Qt.rgba(1, 1, 1, 0.08)
                     }
                 }
-            }
-            // Station accent color.
-            Rectangle {
-                visible: tile.accent.length > 0
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: 4
-                color: tile.accent || "transparent"
             }
         }
     }

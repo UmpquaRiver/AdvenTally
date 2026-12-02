@@ -11,7 +11,6 @@ ColumnLayout {
 
     required property CoreHost core
     property string uid
-    property string color
     /** [{source, input}] being edited. */
     property var bindings: []
     readonly property bool isNew: uid.length === 0
@@ -37,7 +36,6 @@ ColumnLayout {
         uid = row.uid || ""
         numberBox.value = row.number || Math.max(1, core.nextStationNumber())
         nameField.text = row.customName || ""
-        color = row.color || ""
         tallyBox.checked = row.showOnTally === undefined ? true : row.showOnTally
         commsBox.checked = row.commsEnabled === undefined ? true : row.commsEnabled
         let b = row.bindings ? row.bindings.slice() : []
@@ -59,14 +57,12 @@ ColumnLayout {
             uid: uid,
             number: numberBox.value,
             name: nameField.text.trim(),
-            color: color,
             showOnTally: tallyBox.checked,
             commsEnabled: commsBox.checked,
             bindings: bindings.filter(b => b.source && b.input)
         })
         dirty = false
     }
-    onColorChanged: if (!loading) dirty = true
     onBindingsChanged: if (!loading) dirty = true
 
     function setBinding(i, key, value) {
@@ -128,36 +124,6 @@ ColumnLayout {
             maximumLength: 40
             placeholderText: qsTr("Follow switcher: %1").arg(editor.followedName())
             onTextEdited: editor.dirty = true
-        }
-
-        Label { text: qsTr("Color"); color: Theme.textMuted }
-        Flow {
-            Layout.fillWidth: true
-            spacing: 6
-            Repeater {
-                model: [""].concat(Theme.stationColors)
-                delegate: AbstractButton {
-                    id: swatch
-                    required property string modelData
-                    width: 26
-                    height: 26
-                    focusPolicy: Qt.StrongFocus
-                    onClicked: editor.color = modelData
-                    Accessible.name: modelData.length > 0 ? modelData : qsTr("No color")
-                    background: Rectangle {
-                        radius: 13
-                        color: swatch.modelData.length > 0 ? swatch.modelData : "transparent"
-                        border.width: editor.color === swatch.modelData || swatch.visualFocus ? 3 : 1
-                        border.color: editor.color === swatch.modelData || swatch.visualFocus ? Theme.focus : Theme.border
-                        Label {
-                            anchors.centerIn: parent
-                            visible: swatch.modelData.length === 0
-                            text: "∅"
-                            color: Theme.textMuted
-                        }
-                    }
-                }
-            }
         }
 
         Item { width: 1; height: 1 }

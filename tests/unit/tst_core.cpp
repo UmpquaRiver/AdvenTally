@@ -69,28 +69,24 @@ private slots:
         QSignalSpy failed(m_core.get(), &Core::commandFailed);
         Station s = station(3, {{u"a"_s, u"3"_s}});
         s.name = u"  Jib  "_s;
-        s.color = u"#AABBCC"_s;
         m_core->upsertStation(s);
         QCOMPARE(m_core->config().stations.size(), 1);
         const Station saved = m_core->config().stations.first();
         QVERIFY(!saved.id.isNull());
         QCOMPARE(saved.name, u"Jib"_s);
-        QCOMPARE(saved.color, u"#aabbcc"_s);
 
         // Another station may not take number 3...
         m_core->upsertStation(station(3));
         QCOMPARE(failed.size(), 1);
         QCOMPARE(m_core->config().stations.size(), 1);
-        // ...but the same station may change its number, name and color.
+        // ...but the same station may change its number.
         Station edited = saved;
         edited.number = 7;
-        edited.color = u"red"_s; // not #rrggbb: back to default
         m_core->upsertStation(edited);
         QCOMPARE(failed.size(), 1);
         QCOMPARE(m_core->config().stations.size(), 1);
         QCOMPARE(m_core->config().stations.first().number, 7);
         QCOMPARE(m_core->config().stations.first().id, saved.id);
-        QVERIFY(m_core->config().stations.first().color.isEmpty());
 
         m_core->upsertStation(station(100));
         QCOMPARE(failed.size(), 2);

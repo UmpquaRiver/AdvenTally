@@ -182,7 +182,6 @@ Page {
                         required property int number
                         required property string name
                         required property string tally
-                        required property string color
                         required property bool showOnTally
                         required property bool commsEnabled
                         required property int devices
@@ -197,7 +196,6 @@ Page {
                             number: cell.number
                             name: cell.name
                             tally: cell.tally
-                            accent: cell.color
                             showOnTally: cell.showOnTally
                             commsEnabled: cell.commsEnabled
                             devices: cell.devices
