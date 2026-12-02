@@ -366,7 +366,7 @@ jobs:
       - name: Show package
         run: |
           cd build/release
-          if [ "${{ matrix.format }}" = deb ]; then dpkg-deb -I AdvenTally-*.deb; else rpm -qip --requires AdvenTally-*.rpm; fi
+          if [ "${{ matrix.format }}" = deb ]; then dpkg-deb -I AdvenTally-*.deb && dpkg-deb -c AdvenTally-*.deb | grep -v " ./opt/adventally/" || true; else rpm -qip --requires --provides AdvenTally-*.rpm && rpm -qlp AdvenTally-*.rpm | grep -v "^/opt/adventally/" || true; rpm -qcp AdvenTally-*.rpm || true; fi
       - uses: actions/upload-artifact@v4
         with:
           name: AdvenTally-${{ matrix.tag }}
@@ -403,6 +403,8 @@ jobs:
         run: |
           set -eu
           command -v adventally
+          test -x /opt/adventally/bin/AdvenTally
+          grep -q '^exec "/opt/adventally/bin/AdvenTally"' "$(command -v adventally)"
           adventally --version
           for page in live sources settings; do adventally --smoke-test --page "$page"; done
           test -f /usr/share/applications/org.adventally.AdvenTally.desktop

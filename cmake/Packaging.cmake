@@ -89,7 +89,10 @@ elseif(ADVENTALLY_LINUX_PACKAGE)
     set(CPACK_RPM_PACKAGE_LICENSE "GPL-3.0-or-later")
     set(CPACK_RPM_PACKAGE_URL "${PROJECT_HOMEPAGE_URL}")
     set(CPACK_RPM_PACKAGE_AUTOREQ ON)
-    set(CPACK_RPM_PACKAGE_AUTOPROV OFF)
+    # Provides stay on (rpm needs the package's own config(...) provide);
+    # the bundled libraries are kept out of them below.
+    set(CPACK_RPM_PACKAGE_AUTOPROV ON)
+    set(CPACK_RPM_PACKAGE_RELOCATABLE OFF)
     # Requires come from the ELF files, minus the libraries we bundle. No
     # build-id links or debuginfo: those would clash with system packages.
     # $ORIGIN-relative RPATHs are how the bundle finds its Qt.
