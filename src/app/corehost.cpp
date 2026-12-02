@@ -2,6 +2,7 @@
 #include "corehost.h"
 
 #include "logsink.h"
+#include "sources/sourcetypes.h"
 #include "version.h"
 
 #include <QFile>
@@ -19,11 +20,8 @@ namespace {
 
 QString typeName(const QString &type)
 {
-    if (type == "atem"_L1)
-        return CoreHost::tr("Blackmagic ATEM");
-    if (type == "sim"_L1)
-        return CoreHost::tr("Simulator");
-    return type;
+    const SourceTypeInfo *info = sourceType(type);
+    return info ? info->name : type;
 }
 
 QVariantList intList(const QList<int> &values)
@@ -40,8 +38,8 @@ CoreHost::CoreHost(QObject *parent)
     : QObject(parent),
       m_stations("uid", {"number", "name", "customName", "color", "tally", "showOnTally", "commsEnabled",
                         "bindings", "bindingText", "devices", "audioDevices", "unacked"}),
-      m_sources("sourceId", {"type", "typeName", "name", "isEnabled", "host", "meIndex", "simInputs", "status",
-                       "detail", "inputCount"}),
+      m_sources("sourceId", {"type", "typeName", "name", "isEnabled", "summary", "params", "status", "detail",
+                       "inputCount"}),
       m_clients("connectionId", {"address", "v2", "clientId", "station", "stationName", "audioReady", "rttMs",
                        "connectedAt"}),
       m_chat("messageId", {"text", "fromOperator", "station", "stationName", "toAll", "ackedBy", "waitingFor",
@@ -208,9 +206,8 @@ void CoreHost::apply(const CoreSnapshot &snap)
             {u"typeName"_s, typeName(s.config.type)},
             {u"name"_s, s.config.name},
             {u"isEnabled"_s, s.config.enabled},
-            {u"host"_s, s.config.params.value(u"host"_s).toString()},
-            {u"meIndex"_s, s.config.params.value(u"meIndex"_s, 0).toInt()},
-            {u"simInputs"_s, s.config.params.value(u"inputs"_s, 8).toInt()},
+            {u"summary"_s, sourceSummary(s.config)},
+            {u"params"_s, normalizedParams(s.config.type, s.config.params)},
             {u"status"_s, statusName(s.status)},
             {u"detail"_s, s.detail},
             {u"inputCount"_s, s.inputs.size()},
@@ -321,8 +318,35 @@ QVariantList CoreHost::inputsOf(const QString &sourceId) const
 
 QVariantList CoreHost::sourceTypes() const
 {
-    return {QVariantMap{{u"type"_s, u"atem"_s}, {u"name"_s, typeName(u"atem"_s)}},
-            QVariantMap{{u"type"_s, u"sim"_s}, {u"name"_s, typeName(u"sim"_s)}}};
+    QVariantList out;
+    for (const auto &t : adv::sourceTypes()) {
+        QVariantList params;
+        for (const auto &p : t.params) {
+            QVariantList choices;
+            for (const auto &c : p.choices)
+                choices.append(QVariantMap{{u"value"_s, c.value}, {u"label"_s, c.label}});
+            params.append(QVariantMap{
+                {u"key"_s, p.key},
+                {u"label"_s, p.label},
+                {u"kind"_s, paramKindName(p.kind)},
+                {u"defaultValue"_s, p.defaultValue},
+                {u"min"_s, p.min},
+                {u"max"_s, p.max},
+                {u"choices"_s, choices},
+                {u"placeholder"_s, p.placeholder},
+                {u"help"_s, p.help},
+                {u"showIfKey"_s, p.showIfKey},
+                {u"showIfValue"_s, p.showIfValue},
+            });
+        }
+        out.append(QVariantMap{
+            {u"type"_s, t.type},
+            {u"name"_s, t.name},
+            {u"description"_s, t.description},
+            {u"params"_s, params},
+        });
+    }
+    return out;
 }
 
 void CoreHost::saveSource(const QVariantMap &map)
@@ -332,15 +356,12 @@ void CoreHost::saveSource(const QVariantMap &map)
     src.type = map.value(u"type"_s).toString();
     src.name = map.value(u"name"_s).toString();
     src.enabled = map.value(u"isEnabled"_s, true).toBool();
-    // Keep params this UI does not edit (e.g. a custom ATEM port).
-    if (const SourceConfig *old = m_snapshot.config.sourceById(src.id))
+    // Keep params the dialog does not edit (e.g. a custom ATEM port).
+    if (const SourceConfig *old = m_snapshot.config.sourceById(src.id); old && old->type == src.type)
         src.params = old->params;
-    if (src.type == "atem"_L1) {
-        src.params.insert(u"host"_s, map.value(u"host"_s).toString().trimmed());
-        src.params.insert(u"meIndex"_s, map.value(u"meIndex"_s, 0).toInt());
-    } else if (src.type == "sim"_L1) {
-        src.params.insert(u"inputs"_s, std::clamp(map.value(u"simInputs"_s, 8).toInt(), 1, 40));
-    }
+    const QVariantMap edited = map.value(u"params"_s).toMap();
+    for (auto it = edited.begin(); it != edited.end(); ++it)
+        src.params.insert(it.key(), it.value());
     onCore([core = m_core, src] { core->upsertSource(src); });
 }
 

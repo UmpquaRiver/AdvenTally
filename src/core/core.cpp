@@ -4,6 +4,7 @@
 #include "comms/messageservice.h"
 #include "config/configstore.h"
 #include "sources/sourcemanager.h"
+#include "sources/sourcetypes.h"
 
 #include <QJsonArray>
 #include <QLoggingCategory>
@@ -336,10 +337,11 @@ void Core::setSources(const QList<SourceConfig> &sources)
 void Core::upsertSource(SourceConfig source)
 {
     source.name = source.name.trimmed();
-    if (source.type.isEmpty()) {
-        emit commandFailed(tr("A switcher needs a type."));
+    if (!sourceType(source.type)) {
+        emit commandFailed(tr("Unknown switcher type “%1”.").arg(source.type));
         return;
     }
+    source.params = normalizedParams(source.type, source.params);
     QList<SourceConfig> sources = m_config.sources;
     auto it = std::find_if(sources.begin(), sources.end(), [&](const SourceConfig &s) { return s.id == source.id; });
     if (source.id.isEmpty() || it == sources.end()) {

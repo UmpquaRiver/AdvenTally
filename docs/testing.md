@@ -110,6 +110,33 @@ ctest --preset debug -L integration       # only tests that need Node (ATEM simu
 
 `tst_sourcemanager` runs adapters on real threads, including one that hangs, to check the watchdog. `tst_gateway` runs a real HTTP/WebSocket server on a free local port.
 
+`tst_adapters` is the **adapter conformance suite**. Every source type (simulator, vMix, OBS, TSL 3.1 and 5.0 over UDP and TCP) goes through the same story against an in-process simulator from `tests/support/`: connect, report named inputs, send full tally snapshots, change, lose the connection (report *connecting*), recover, and stay silent after stop. Type-specific cases follow it: vMix inputs being reordered and renamed, OBS nested scenes, groups, transitions and passwords, TSL broadcasts, screens and lamp mapping. A new adapter must be added to the suite with a `Harness` of its own.
+
+`tst_protocols` covers the byte-level TSL, vMix and OBS code: round trips, input split at every byte, DLE/STX stuffing, malformed packets and size limits.
+
+## Fuzzing
+
+`tests/fuzz/` has a target for each parser that reads bytes from the network: TSL (3.1, 5.0, both TCP framings), vMix (the stream splitter and the XML parser) and ATEM (headers, commands, state). In an ordinary build each target links a small driver that replays `tests/fuzz/corpus/<target>/` plus a few thousand random and mutated inputs, and runs as a test. With Clang it is a real libFuzzer binary:
+
+```bash
+cmake -B build/fuzz -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DADVENTALLY_FUZZ=ON \
+      -DADVENTALLY_BUILD_TESTS=OFF -DCMAKE_PREFIX_PATH=~/Qt/6.8.3/gcc_64
+cmake --build build/fuzz --target fuzz_tsl
+build/fuzz/tests/fuzz/fuzz_tsl /tmp/tsl-corpus tests/fuzz/corpus/tsl -max_total_time=300
+```
+
+CI fuzzes each target for a minute on every push and keeps any crashing input as an artifact. To keep a crash as a regression test, add the input to the target's corpus folder.
+
+## vMix, OBS and TSL simulators
+
+`tools/source-sim` uses the same simulators as the tests. Program and preview step through the cameras every few seconds:
+
+```bash
+build/debug/tools/source-sim/source-sim vmix [--port 8099] [--cameras 4] [--interval 3]
+build/debug/tools/source-sim/source-sim obs [--port 4455] [--password secret]
+build/debug/tools/source-sim/source-sim tsl --target 127.0.0.1:8900 [--tcp] [--v31]
+```
+
 ## Real-device spikes (Phase 0)
 
 See `spikes/README.md` for:

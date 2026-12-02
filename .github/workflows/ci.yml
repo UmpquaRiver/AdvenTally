@@ -294,6 +294,51 @@ jobs:
           if-no-files-found: error
 
   # ---------------------------------------------------------------------------
+  # libFuzzer on the protocol parsers (TSL, vMix, ATEM), one minute each.
+  # Ordinary builds replay the seed corpus as tests; this job really fuzzes.
+  # ---------------------------------------------------------------------------
+  fuzz:
+    name: Fuzz parsers (libFuzzer)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          modules: ${{ env.QT_MODULES }}
+          cache: true
+      - run: python -m pip install ninja
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1-mesa-dev libxkbcommon-dev libvulkan-dev
+      - name: Configure (Clang, libFuzzer + ASan + UBSan)
+        run: >
+          cmake -B build/fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DCMAKE_CXX_COMPILER=clang++ -DADVENTALLY_FUZZ=ON
+          -DADVENTALLY_BUILD_TESTS=OFF -DADVENTALLY_WARNINGS_AS_ERRORS=OFF
+      - run: cmake --build build/fuzz --target fuzz_tsl fuzz_vmix fuzz_atem
+      - name: Fuzz each parser for 60 s
+        env:
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          for t in tsl vmix atem; do
+            mkdir -p fuzz-out/corpus-$t
+            echo "::group::fuzz_$t"
+            build/fuzz/tests/fuzz/fuzz_$t fuzz-out/corpus-$t tests/fuzz/corpus/$t \
+              -max_total_time=60 -max_len=8192 -timeout=10 -rss_limit_mb=2048 \
+              -artifact_prefix=fuzz-out/$t- -print_final_stats=1
+            echo "::endgroup::"
+          done
+      - name: Keep crashing inputs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-crashes
+          path: fuzz-out/
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------
   # AddressSanitizer + UBSan on Linux.
   # ---------------------------------------------------------------------------
   sanitizers:

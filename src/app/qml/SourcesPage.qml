@@ -56,9 +56,7 @@ Page {
                 required property string typeName
                 required property string name
                 required property bool isEnabled
-                required property string host
-                required property int meIndex
-                required property int simInputs
+                required property string summary
                 required property string status
                 required property string detail
                 required property int inputCount
@@ -97,13 +95,8 @@ Page {
                             }
                         }
                         Label {
-                            text: {
-                                let where = card.type === "atem"
-                                    ? (card.host.length > 0 ? qsTr("%1 · M/E %2").arg(card.host).arg(card.meIndex + 1)
-                                                            : qsTr("No address set"))
-                                    : qsTr("%n simulated input(s)", "", card.simInputs)
-                                return where
-                            }
+                            text: card.summary
+                            visible: text.length > 0
                             color: Theme.textMuted
                         }
                         Label {

@@ -26,7 +26,7 @@ class CoreHost : public QObject {
     /** uid, number, name, customName, color, tally, showOnTally, commsEnabled,
      *  bindings [{source, input}], bindingText, devices, audioDevices, unacked */
     Q_PROPERTY(RowModel *stations READ stations CONSTANT)
-    /** sourceId, type, typeName, name, isEnabled, host, meIndex, simInputs, status, detail, inputCount */
+    /** sourceId, type, typeName, name, isEnabled, summary, params, status, detail, inputCount */
     Q_PROPERTY(RowModel *sources READ sources CONSTANT)
     /** connectionId, address, v2, clientId, station, stationName, audioReady, rttMs, connectedAt */
     Q_PROPERTY(RowModel *clients READ clients CONSTANT)
@@ -80,9 +80,14 @@ public:
     Q_INVOKABLE QVariantList inputsOf(const QString &sourceId) const;
 
     // ---- Sources ------------------------------------------------------------
-    /** Switcher types the admin can add: [{type, name}]. */
+    /**
+     * Switcher types the admin can add, with the settings each one takes:
+     * [{type, name, description, params: [{key, label, kind, defaultValue,
+     * min, max, choices: [{value, label}], placeholder, help, showIfKey,
+     * showIfValue}]}]. kind: text | host | port | int | password | choice.
+     */
     Q_INVOKABLE QVariantList sourceTypes() const;
-    /** Add (no sourceId) or replace a source: {sourceId, type, name, isEnabled, host, meIndex, simInputs}. */
+    /** Add (no sourceId) or replace a source: {sourceId, type, name, isEnabled, params}. */
     Q_INVOKABLE void saveSource(const QVariantMap &source);
     Q_INVOKABLE void removeSource(const QString &id);
     Q_INVOKABLE void restartSources();

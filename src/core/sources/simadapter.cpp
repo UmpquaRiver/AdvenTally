@@ -1,20 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "sources/simadapter.h"
 
-#include "sources/atemadapter.h"
-
 using namespace Qt::StringLiterals;
 
 namespace adv {
-
-std::unique_ptr<SourceAdapter> createSourceAdapter(const QString &type)
-{
-    if (type == "atem"_L1)
-        return std::make_unique<AtemAdapter>();
-    if (type == "sim"_L1)
-        return std::make_unique<SimAdapter>();
-    return nullptr;
-}
 
 void SimAdapter::doStart(const QVariantMap &params)
 {

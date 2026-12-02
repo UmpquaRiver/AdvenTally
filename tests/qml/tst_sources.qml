@@ -28,13 +28,14 @@ Item {
             dialog.openFor({})
             dialog.type = "sim"
             findChild(dialog, "nameField").text = "Second sim"
-            findChild(dialog, "inputsBox").value = 3
+            dialog.editorFor("inputs").value = 3
             dialog.accept()
             tryCompare(testCore.sources, "count", 2)
             const added = testCore.sources.at(1)
             compare(added.sourceId, "sim-2")
             compare(added.name, "Second sim")
-            compare(added.simInputs, 3)
+            compare(added.params.inputs, 3)
+            compare(added.summary, "3 inputs")
             tryVerify(() => testCore.sources.at(1).status === "connected", 5000)
             compare(testCore.inputsOf("sim-2").length, 3)
 
@@ -58,11 +59,52 @@ Item {
             const dialog = findChild(page, "sourceDialog")
             dialog.openFor({})
             dialog.type = "atem"
-            findChild(dialog, "hostField").text = "10.0.0.5; rm -rf"
+            dialog.editorFor("host").text = "10.0.0.5; rm -rf"
             verify(!dialog.hostValid)
-            findChild(dialog, "hostField").text = "10.1.10.12"
+            dialog.editorFor("host").text = "10.1.10.12"
             verify(dialog.hostValid)
             dialog.reject()
+        }
+
+        function test_everyTypeIsOffered() {
+            const types = testCore.sourceTypes().map(t => t.type)
+            compare(types, ["atem", "vmix", "obs", "tsl", "sim"])
+        }
+
+        function test_fieldsFollowTheSchema() {
+            const dialog = findChild(page, "sourceDialog")
+            dialog.openFor({})
+            dialog.type = "tsl"
+            compare(findChild(dialog, "typeBox").currentText, "TSL UMD listener")
+            // TSL 5.0 by default: lamp choice shown, v3.1 tally bits hidden.
+            compare(dialog.values.protocol, "tsl50")
+            compare(dialog.values.port, 8900)
+            tryVerify(() => dialog.editorFor("lamp") !== null && dialog.editorFor("lamp").visible)
+            const programField = dialog.editorFor("programTally")
+            verify(programField !== null)
+            verify(!programField.parent.parent.visible)
+            dialog.setValue("protocol", "tsl31")
+            verify(programField.parent.parent.visible)
+            verify(!dialog.editorFor("lamp").parent.parent.visible)
+
+            dialog.editorFor("port").value = 39100
+            findChild(dialog, "nameField").text = "Router"
+            dialog.accept()
+            tryVerify(() => testCore.sources.get("tsl-1") !== undefined && testCore.sources.get("tsl-1").sourceId === "tsl-1")
+            const row = testCore.sources.get("tsl-1")
+            compare(row.params.protocol, "tsl31")
+            compare(row.params.port, 39100)
+            compare(row.params.programTally, 1)
+            compare(row.summary, "TSL 3.1 · UDP 39100")
+            tryVerify(() => testCore.sources.get("tsl-1").status === "connecting", 5000)
+
+            // Editing keeps the settings.
+            dialog.openFor(testCore.sources.get("tsl-1"))
+            compare(dialog.values.port, 39100)
+            compare(dialog.editorFor("port").value, 39100)
+            dialog.reject()
+            testCore.removeSource("tsl-1")
+            tryCompare(testCore.sources, "count", 1)
         }
     }
 }

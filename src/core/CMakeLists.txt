@@ -4,6 +4,12 @@ qt_add_library(adventally_core STATIC
     adapters/atem/atemconnection.h
     adapters/atem/atemprotocol.cpp
     adapters/atem/atemprotocol.h
+    adapters/obs/obsmodel.cpp
+    adapters/obs/obsmodel.h
+    adapters/tsl/tslprotocol.cpp
+    adapters/tsl/tslprotocol.h
+    adapters/vmix/vmixprotocol.cpp
+    adapters/vmix/vmixprotocol.h
     comms/messageservice.cpp
     comms/messageservice.h
     config/appconfig.cpp
@@ -23,11 +29,20 @@ qt_add_library(adventally_core STATIC
     net/gateway.h
     sources/atemadapter.cpp
     sources/atemadapter.h
+    sources/backoff.h
+    sources/obsadapter.cpp
+    sources/obsadapter.h
     sources/simadapter.cpp
     sources/simadapter.h
     sources/sourceadapter.h
     sources/sourcemanager.cpp
     sources/sourcemanager.h
+    sources/sourcetypes.cpp
+    sources/sourcetypes.h
+    sources/tsladapter.cpp
+    sources/tsladapter.h
+    sources/vmixadapter.cpp
+    sources/vmixadapter.h
     tally/tallyengine.cpp
     tally/tallyengine.h
     version.h

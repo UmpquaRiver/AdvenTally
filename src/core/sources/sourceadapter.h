@@ -55,7 +55,7 @@ protected:
     virtual void doStop() = 0;
 };
 
-/** Known adapter types ("atem", "sim"); nullptr for an unknown type. */
+/** An adapter for a registered type (see sourcetypes.h); nullptr if unknown. */
 [[nodiscard]] std::unique_ptr<SourceAdapter> createSourceAdapter(const QString &type);
 
 } // namespace adv

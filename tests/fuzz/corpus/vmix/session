@@ -1,0 +1,5 @@
+SUBSCRIBE OK TALLY
+TALLY OK 0120
+XML 259
+<vmix><version>27.0.0.49</version><edition>4K</edition><inputs><input key="a" number="1" title="Cam 1" shortTitle="C1">Cam 1<overlay index="0"/></input><input key="b" number="2" title="Cam 2">Cam 2</input></inputs><active>1</active><preview>2</preview></vmix>
+VERSION OK 27.0

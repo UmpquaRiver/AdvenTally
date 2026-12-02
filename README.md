@@ -2,7 +2,7 @@
 
 Tally lights, operator messaging and push-to-talk for live video production. Phones and tablets act as tally displays in the browser, and the admin app runs natively on Windows, macOS and Linux.
 
-> **Status: 2.0 rewrite in progress (Phase 2 of 5: native admin).** The working app today is **v1** in [`legacy/`](legacy/) (Node/Electron, ATEM only). See [`docs/overhaul-plan.md`](docs/overhaul-plan.md) for the 2.0 plan.
+> **Status: 2.0 rewrite in progress (Phase 3 of 5: multi-source).** The working app today is **v1** in [`legacy/`](legacy/) (Node/Electron, ATEM only). See [`docs/overhaul-plan.md`](docs/overhaul-plan.md) for the 2.0 plan.
 
 ## Repository layout
 
@@ -14,8 +14,11 @@ Tally lights, operator messaging and push-to-talk for live video production. Pho
 | `tests/qml/` | admin UI tests (Qt Quick Test) against a running core |
 | `tests/contract/` | web-remote protocol tests that run against v1 **and** the C++ core |
 | `tests/e2e/` | the web remote in real browsers (Playwright) |
+| `tests/support/` | in-process vMix, OBS and TSL simulators used by the tests |
+| `tests/fuzz/` | fuzz targets for the TSL, vMix and ATEM parsers, with seed corpora |
 | `third_party/` | vendored code (qrcodegen, MIT) |
 | `tools/atem-sim/` | ATEM switcher simulator (UDP) for tests and demos |
+| `tools/source-sim/` | pretend to be vMix, OBS or a TSL sender (`source-sim vmix`) |
 | `spikes/` | Phase 0 experiments to run on real devices |
 | `packaging/` | icons, Info.plist, desktop file, signing |
 | `legacy/` | v1.0.0 Node/Electron app (fallback until 2.0 ships) |
@@ -67,12 +70,34 @@ See [`docs/testing.md`](docs/testing.md).
 |---|---|
 | **Live** (Ctrl+1) | Every station's tally, which remotes watch it, and unacknowledged messages. Click stations to message a group. |
 | **Comms** (Ctrl+2) | Message history with acknowledgements; message everyone or any set of stations. |
-| **Switchers** (Ctrl+3) | Add, edit, enable and remove switchers (ATEM, simulator). |
+| **Switchers** (Ctrl+3) | Add, edit, enable and remove tally sources: ATEM, vMix, OBS, TSL, simulator. |
 | **Stations** (Ctrl+4) | Number, name, colour, tally and comms flags, and which switcher inputs each station follows. |
 | **Devices** (Ctrl+5) | Connected remotes: assign a station, disconnect, round-trip time. QR codes for phones. |
 | **Settings** (Ctrl+6) | Web port, theme, tray behaviour, logs, diagnostics export. |
 
 Closing the window keeps AdvenTally running in the tray (menu bar on macOS). Quit from the tray menu or with Ctrl+Q. Starting the app again brings the running window to the front. The log is kept in the `logs/` folder next to `config.json`.
+
+## Tally sources
+
+Several sources can run at once, and a station can follow inputs on more than one of them (it is on air if any of them puts it on air).
+
+| Type | Connects to | What a station binds to | Notes |
+|---|---|---|---|
+| **Blackmagic ATEM** | the switcher, UDP 9910 | an input (camera, HDMI/SDI port) | M/E 1 uses the switcher's own tally, so keyers, DSKs and SuperSource count. |
+| **vMix** | vMix's TCP API, port 8099 | an input | Tally is what vMix drives to its own tally lights, overlays included. Bindings follow an input when inputs are reordered. |
+| **OBS Studio** | obs-websocket v5 (OBS 28+), port 4455 | a scene, or a source | A source is on air while it is visible in the program scene, including through nested scenes and groups. Preview needs studio mode. Turn the server on in *Tools → WebSocket Server Settings*; copy the password from *Show Connect Info*. |
+| **TSL UMD listener** | nothing: senders send to AdvenTally, TSL 3.1 or 5.0 over UDP or TCP (default UDP 8900) | a display address (`3`, or `2:3` for screen 2) | For mixers, routers and control systems that send TSL (Ross, Grass Valley, Sony, Panasonic, Roland, FOR-A, Bitfocus Companion, …). Displays appear as the sender mentions them, named after their text. TSL 5.0: red = program, green = preview, amber = both. |
+| **Simulator** | nothing | an input | A pretend switcher for trying AdvenTally without hardware. |
+
+When a source loses its connection, every station bound to it shows *unknown* on the remotes rather than a stale state. Sources reconnect by themselves, backing off up to 10 s between attempts. TSL over UDP has no connection: set *Lost after* if your sender repeats its state regularly.
+
+No vMix, OBS or TSL sender at hand? `source-sim` pretends to be one (built with the tests):
+
+```bash
+./build/debug/tools/source-sim/source-sim vmix                 # then add a vMix source at 127.0.0.1
+./build/debug/tools/source-sim/source-sim obs --password pw    # OBS at 127.0.0.1, password pw
+./build/debug/tools/source-sim/source-sim tsl --target 127.0.0.1:8900 [--tcp] [--v31]
+```
 
 ## Installing a 2.0 build
 
