@@ -170,9 +170,11 @@ jobs:
 
       - name: Smoke test (build tree)
         shell: bash
-        env:
-          QT_QPA_PLATFORM: offscreen
         run: |
+          # Linux runners have no display. Windows and macOS runners have a
+          # desktop session; their native platforms also have system fonts,
+          # which "offscreen" lacks there.
+          if [ "$RUNNER_OS" = Linux ]; then export QT_QPA_PLATFORM=offscreen; fi
           case "$RUNNER_OS" in
             Windows) exe=build/release/src/app/AdvenTally.exe ;;
             macOS)   exe=build/release/src/app/AdvenTally.app/Contents/MacOS/AdvenTally ;;
