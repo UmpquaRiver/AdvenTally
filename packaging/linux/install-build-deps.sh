@@ -14,7 +14,7 @@ ubuntu|debian)
     export DEBIAN_FRONTEND=noninteractive
     apt-get update
     apt-get install -y --no-install-recommends \
-        build-essential cmake ninja-build git ca-certificates python3 python3-venv \
+        build-essential cmake ninja-build git ca-certificates python3 \
         dpkg-dev file zstd fonts-dejavu-core \
         libgl-dev libegl-dev libopengl-dev libxkbcommon-dev libfontconfig-dev \
         libvulkan-dev libglib2.0-dev \

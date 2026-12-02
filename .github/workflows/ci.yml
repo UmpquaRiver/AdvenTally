@@ -299,9 +299,32 @@ jobs:
       - id: lookup
         run: python3 -I packaging/linux/latest-releases.py --count 2 --github-output
 
+  # Qt for the package containers, downloaded once with the runner's Python
+  # (a distro's own Python may be too new for aqtinstall's dependencies).
+  linux-qt:
+    name: Qt for Linux packages
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Prepare /opt/Qt
+        run: sudo mkdir -p /opt/Qt && sudo chown "$USER" /opt/Qt
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/Qt
+          key: qt-${{ env.QT_VERSION }}-linux_gcc_64-${{ env.QT_MODULES }}
+      - uses: actions/setup-python@v5
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+      - name: Install Qt ${{ env.QT_VERSION }}
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python -m pip install --quiet aqtinstall
+          aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 -m $QT_MODULES -O /opt/Qt
+
   linux-package:
     name: Package (${{ matrix.tag }})
-    needs: linux-targets
+    needs: [linux-targets, linux-qt]
     runs-on: ubuntu-24.04
     container: ${{ matrix.image }}
     strategy:
@@ -319,18 +342,12 @@ jobs:
       - name: Build and runtime libraries
         run: packaging/linux/install-build-deps.sh
 
-      - name: Cache Qt
-        id: qt-cache
-        uses: actions/cache@v4
+      - name: Qt ${{ env.QT_VERSION }} (from the linux-qt job)
+        uses: actions/cache/restore@v4
         with:
           path: /opt/Qt
           key: qt-${{ env.QT_VERSION }}-linux_gcc_64-${{ env.QT_MODULES }}
-      - name: Install Qt ${{ env.QT_VERSION }}
-        if: steps.qt-cache.outputs.cache-hit != 'true'
-        run: |
-          python3 -m venv /tmp/aqt
-          /tmp/aqt/bin/pip install --quiet aqtinstall
-          /tmp/aqt/bin/aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 -m $QT_MODULES -O /opt/Qt
+          fail-on-cache-miss: true
 
       # Warnings are errors in the main build; here a newer distro compiler
       # adding a warning should not stop the package.
