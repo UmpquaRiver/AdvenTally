@@ -41,6 +41,34 @@ Page {
 
             Section {
                 title: qsTr("Web remote")
+                // Phones scan this to open the tally page (one code per network address).
+                Flow {
+                    visible: page.core.webPort > 0 && page.core.remoteUrls.length > 0
+                    Layout.fillWidth: true
+                    spacing: 12
+                    Repeater {
+                        model: page.core.webPort > 0 ? page.core.remoteUrls : []
+                        delegate: Rectangle {
+                            id: qr
+                            required property string modelData
+                            objectName: "qrCode"
+                            // A white quiet zone around the code, so it scans on dark too.
+                            width: code.width + 24
+                            height: code.height + 24
+                            color: "#ffffff"
+                            radius: Theme.radius
+                            // Shown at its own size: whole pixels per module stay sharp.
+                            Image {
+                                id: code
+                                anchors.centerIn: parent
+                                smooth: false
+                                sourceSize: Qt.size(184, 184)
+                                source: "image://qr/" + encodeURIComponent(qr.modelData)
+                                Accessible.name: qsTr("QR code for %1").arg(qr.modelData)
+                            }
+                        }
+                    }
+                }
                 RowLayout {
                     spacing: 10
                     Label { text: qsTr("Port"); color: Theme.text }
@@ -111,7 +139,7 @@ Page {
                 }
                 Label {
                     text: "<a href=\"https://github.com/UmpquaRiver/AdvenTally\">github.com/UmpquaRiver/AdvenTally</a>"
-                    textFormat: Text.RichText
+                    textFormat: Text.StyledText
                     onLinkActivated: (link) => Qt.openUrlExternally(link)
                     color: Theme.textMuted
                     linkColor: Theme.focus

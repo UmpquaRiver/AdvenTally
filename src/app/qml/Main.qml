@@ -20,7 +20,6 @@ ApplicationWindow {
         { key: "live", title: qsTr("Live") },
         { key: "sources", title: qsTr("Switchers") },
         { key: "stations", title: qsTr("Stations") },
-        { key: "devices", title: qsTr("Devices") },
         { key: "settings", title: qsTr("Settings") }
     ]
     property int currentPage: 0
@@ -113,7 +112,7 @@ ApplicationWindow {
         target: root.desktop
         property: "trayToolTip"
         value: qsTr("AdvenTally: %1 of %2 switchers connected, %3 remotes")
-               .arg(root.core.connectedSources).arg(root.core.sources.count).arg(root.core.clients.count)
+               .arg(root.core.connectedSources).arg(root.core.sources.count).arg(root.core.remoteCount)
     }
 
     Component.onCompleted: {
@@ -333,7 +332,6 @@ ApplicationWindow {
             }
             SourcesPage { core: root.core }
             StationsPage { core: root.core }
-            DevicesPage { core: root.core; desktop: root.desktop }
             SettingsPage {
                 core: root.core
                 desktop: root.desktop

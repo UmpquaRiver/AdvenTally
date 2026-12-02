@@ -29,7 +29,6 @@ qt_add_qml_module(adventally_ui
         qml/SourceEditor.qml
         qml/StationsPage.qml
         qml/StationEditor.qml
-        qml/DevicesPage.qml
         qml/SettingsPage.qml
         qml/Panel.qml
         qml/ListRow.qml

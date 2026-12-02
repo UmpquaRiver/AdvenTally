@@ -33,13 +33,11 @@ CoreHost::CoreHost(QObject *parent)
                         "bindings", "bindingText", "devices", "audioDevices", "unacked"}),
       m_sources("sourceId", {"type", "typeName", "name", "isEnabled", "summary", "params", "status", "detail",
                        "inputCount"}),
-      m_clients("connectionId", {"address", "v2", "clientId", "station", "stationName", "audioReady", "rttMs",
-                       "connectedAt"}),
       m_chat("messageId", {"text", "fromOperator", "station", "stationName", "toAll", "ackedBy", "waitingFor",
                     "createdAt"})
 {
     m_thread.setObjectName(u"core"_s);
-    for (RowModel *m : {&m_stations, &m_sources, &m_clients, &m_chat})
+    for (RowModel *m : {&m_stations, &m_sources, &m_chat})
         QQmlEngine::setObjectOwnership(m, QQmlEngine::CppOwnership);
 }
 
@@ -206,27 +204,9 @@ void CoreHost::apply(const CoreSnapshot &snap)
         });
     }
 
-    // ---- Clients ----
-    QList<QVariantMap> clientRows;
-    for (const auto &c : snap.clients) {
-        const int station = c.stationNumber.value_or(0);
-        clientRows.append({
-            {u"connectionId"_s, c.connectionId},
-            {u"address"_s, c.address},
-            {u"v2"_s, c.v2},
-            {u"clientId"_s, c.clientId},
-            {u"station"_s, station},
-            {u"stationName"_s, station ? stationLabel(station) : tr("All cameras")},
-            {u"audioReady"_s, c.audioReady},
-            {u"rttMs"_s, c.rttMs},
-            {u"connectedAt"_s, c.connectedAt.toLocalTime()},
-        });
-    }
-
     m_chat.setRows(std::move(chatRows));
     m_stations.setRows(std::move(stationRows));
     m_sources.setRows(std::move(sourceRows));
-    m_clients.setRows(std::move(clientRows));
     emit changed();
 }
 
@@ -364,19 +344,7 @@ void CoreHost::restartSource(const QString &id)
     onCore([core = m_core, id] { core->restartSource(id); });
 }
 
-// ---- Devices and settings ----------------------------------------------------
-
-void CoreHost::assignStation(int connectionId, int station)
-{
-    onCore([core = m_core, connectionId, station] {
-        core->assignClientStation(connectionId, station > 0 ? std::optional<int>(station) : std::nullopt);
-    });
-}
-
-void CoreHost::disconnectClient(int connectionId)
-{
-    onCore([core = m_core, connectionId] { core->disconnectClient(connectionId); });
-}
+// ---- Settings ------------------------------------------------------------------
 
 void CoreHost::setWebPort(int port)
 {

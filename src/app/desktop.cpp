@@ -3,9 +3,7 @@
 
 #include <QCryptographicHash>
 #include <QDir>
-#include <QClipboard>
 #include <QFileInfo>
-#include <QGuiApplication>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QMenu>
@@ -98,7 +96,3 @@ void Desktop::notify(const QString &title, const QString &message)
         m_tray->showMessage(title, message, QSystemTrayIcon::Information, 5000);
 }
 
-void Desktop::copyToClipboard(const QString &text) const
-{
-    QGuiApplication::clipboard()->setText(text);
-}

@@ -42,7 +42,6 @@ public:
     void setTrayToolTip(const QString &text);
 
     Q_INVOKABLE void notify(const QString &title, const QString &message);
-    Q_INVOKABLE void copyToClipboard(const QString &text) const;
 
     /** The single-instance server name for a configuration file. */
     static QString instanceKey(const QString &configPath);

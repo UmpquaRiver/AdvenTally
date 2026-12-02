@@ -28,7 +28,8 @@ class CoreHost : public QObject {
     /** sourceId, type, typeName, name, isEnabled, summary, params, status, detail, inputCount */
     Q_PROPERTY(RowModel *sources READ sources CONSTANT)
     /** connectionId, address, v2, clientId, station, stationName, audioReady, rttMs, connectedAt */
-    Q_PROPERTY(RowModel *clients READ clients CONSTANT)
+    /** Remotes (phones, tablets) connected now. */
+    Q_PROPERTY(int remoteCount READ remoteCount NOTIFY changed)
     /** messageId, text, fromOperator, station, stationName, toAll, ackedBy, waitingFor, createdAt */
     Q_PROPERTY(RowModel *chat READ chat CONSTANT)
 
@@ -52,7 +53,7 @@ public:
 
     RowModel *stations() { return &m_stations; }
     RowModel *sources() { return &m_sources; }
-    RowModel *clients() { return &m_clients; }
+    [[nodiscard]] int remoteCount() const { return static_cast<int>(m_snapshot.clients.size()); }
     RowModel *chat() { return &m_chat; }
     [[nodiscard]] QStringList remoteUrls() const { return m_snapshot.remoteUrls; }
     [[nodiscard]] int webPort() const { return m_snapshot.webPort; }
@@ -90,15 +91,12 @@ public:
     Q_INVOKABLE void removeSource(const QString &id);
     Q_INVOKABLE void restartSource(const QString &id);
 
-    // ---- Devices and settings ----------------------------------------------
-    /** station 0: all cameras. */
-    Q_INVOKABLE void assignStation(int connectionId, int station);
-    Q_INVOKABLE void disconnectClient(int connectionId);
+    // ---- Settings ------------------------------------------------------------
     Q_INVOKABLE void setWebPort(int port);
 
 signals:
     void changed();
-    /** Something to tell the admin (a refused command, an export result). */
+    /** Something to tell the admin (a refused command). */
     void notice(const QString &message);
 
 private:
@@ -115,6 +113,5 @@ private:
     int m_unackedTotal = 0;
     RowModel m_stations;
     RowModel m_sources;
-    RowModel m_clients;
     RowModel m_chat;
 };
