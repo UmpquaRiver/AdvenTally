@@ -12,6 +12,7 @@
 
 #include <memory>
 #include <unordered_map>
+#include <vector>
 #include <optional>
 
 class QWebSocket;
@@ -102,6 +103,7 @@ private:
     void drop(int connectionId);
 
     std::unique_ptr<WebServer> m_server;
+    std::vector<std::unique_ptr<WebServer>> m_retired; ///< earlier ports (see listen())
     std::unordered_map<int, std::unique_ptr<Client>> m_clients;
     int m_nextConnectionId = 1;
     [[nodiscard]] QByteArray statusJson() const;

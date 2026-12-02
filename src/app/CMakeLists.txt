@@ -1,3 +1,63 @@
+# The admin UI (QML module + its C++ types) as a static library, so the
+# app and the QML tests (tests/qml) use the very same module.
+qt_add_library(adventally_ui STATIC)
+
+# Theme is a QML singleton (colours shared by every screen).
+set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
+qt_add_qml_module(adventally_ui
+    URI AdvenTally
+    VERSION 1.0
+    OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/qml/AdvenTally"
+    SOURCES
+        corehost.h
+        corehost.cpp
+        desktop.h
+        desktop.cpp
+        logsink.h
+        logsink.cpp
+        permissionprobe.h
+        permissionprobe.cpp
+        qrimageprovider.h
+        qrimageprovider.cpp
+        rowmodel.h
+        rowmodel.cpp
+    QML_FILES
+        qml/Main.qml
+        qml/Theme.qml
+        qml/StationTile.qml
+        qml/LivePage.qml
+        qml/CommsPage.qml
+        qml/SourcesPage.qml
+        qml/SourceDialog.qml
+        qml/StationsPage.qml
+        qml/StationDialog.qml
+        qml/DevicesPage.qml
+        qml/SettingsPage.qml
+        qml/PageHeader.qml
+        qml/StatusDot.qml
+)
+
+qt_add_resources(adventally_ui "app_icons"
+    PREFIX "/icons"
+    BASE "${CMAKE_SOURCE_DIR}/packaging/linux"
+    FILES "${CMAKE_SOURCE_DIR}/packaging/linux/adventally.png"
+)
+
+
+target_link_libraries(adventally_ui PUBLIC
+    AdvenTally::core
+    Qt6::Gui
+    Qt6::Network
+    Qt6::Qml
+    Qt6::Quick
+    Qt6::QuickControls2
+    Qt6::Widgets
+    qrcodegen
+)
+target_include_directories(adventally_ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+adventally_set_warnings(adventally_ui)
+
 # The desktop application: QML UI shell around libadventally-core.
 qt_add_executable(adventally
     headless.cpp
@@ -19,19 +79,6 @@ set_target_properties(adventally PROPERTIES
     MACOSX_BUNDLE_ICON_FILE "AdvenTally.icns"
 )
 
-qt_add_qml_module(adventally
-    URI AdvenTally
-    # Keep the module directory away from the "AdvenTally" executable name.
-    OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/qml/AdvenTally"
-    SOURCES
-        corehost.h
-        corehost.cpp
-        permissionprobe.h
-        permissionprobe.cpp
-    QML_FILES
-        qml/Main.qml
-)
-
 if(APPLE)
     set(_icns "${CMAKE_SOURCE_DIR}/packaging/macos/AdvenTally.icns")
     target_sources(adventally PRIVATE "${_icns}")
@@ -40,14 +87,7 @@ elseif(WIN32)
     target_sources(adventally PRIVATE "${CMAKE_SOURCE_DIR}/packaging/windows/adventally.rc")
 endif()
 
-target_link_libraries(adventally PRIVATE
-    AdvenTally::core
-    Qt6::Gui
-    Qt6::Network
-    Qt6::Qml
-    Qt6::Quick
-    Qt6::QuickControls2
-)
+target_link_libraries(adventally PRIVATE adventally_ui adventally_uiplugin)
 adventally_set_warnings(adventally)
 
 if(UNIX AND NOT APPLE)

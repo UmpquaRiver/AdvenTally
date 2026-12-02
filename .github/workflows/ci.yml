@@ -179,6 +179,17 @@ jobs:
             *)       exe=build/release/src/app/AdvenTally ;;
           esac
           "$exe" --smoke-test --screenshot "screenshot-$RUNNER_OS.png"
+          # One screenshot per admin screen, in both themes, against the
+          # simulator (uploaded with the build artifacts for review).
+          cfg="$RUNNER_TEMP/ui/config.json"
+          mkdir -p "$(dirname "$cfg")"
+          echo '{"schemaVersion":2,"web":{"port":18190},"sources":[{"id":"sim-1","type":"sim","name":"Simulator","params":{"inputs":6}}]}' > "$cfg"
+          for page in live comms sources stations devices settings; do
+            for theme in light dark; do
+              "$exe" --config "$cfg" --page "$page" --theme "$theme" --smoke-test --smoke-delay 1500 \
+                --screenshot "screenshot-$RUNNER_OS-$page-$theme.png"
+            done
+          done
 
       # Optional: sign macOS builds with the project's free self-signed
       # certificate so OS permissions survive updates (plan section 7.2).

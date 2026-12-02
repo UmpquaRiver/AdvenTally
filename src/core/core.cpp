@@ -67,6 +67,16 @@ QStringList lanIPv4Addresses()
         if (!(flags & QNetworkInterface::IsUp) || !(flags & QNetworkInterface::IsRunning)
             || (flags & QNetworkInterface::IsLoopBack))
             continue;
+        // Container and VM bridges are not reachable from a phone.
+        static const QStringList virtualPrefixes{u"docker"_s, u"br-"_s, u"veth"_s, u"virbr"_s, u"vboxnet"_s,
+                                                 u"vmnet"_s, u"lxc"_s, u"lxd"_s, u"podman"_s, u"cni"_s,
+                                                 u"vEthernet"_s};
+        const QString name = iface.name();
+        const QString human = iface.humanReadableName();
+        if (std::any_of(virtualPrefixes.begin(), virtualPrefixes.end(), [&](const QString &p) {
+                return name.startsWith(p) || human.startsWith(p);
+            }))
+            continue;
         for (const auto &entry : iface.addressEntries()) {
             const QHostAddress ip = entry.ip();
             if (ip.protocol() == QAbstractSocket::IPv4Protocol && !ip.isLoopback() && !ip.isLinkLocal())

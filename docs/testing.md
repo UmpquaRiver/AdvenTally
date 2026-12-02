@@ -47,14 +47,29 @@ When stdin closes, the core exits cleanly.
 ### Running the app by hand
 
 ```bash
-# Desktop app (core on its own thread, Phase 1 debug console)
+# Desktop app (core on its own thread, admin UI)
 ./build/debug/src/app/AdvenTally --config /tmp/adv/config.json --port 18080
+
+# Screenshot one screen, e.g. for a bug report or a UI review
+QT_QPA_PLATFORM=offscreen ./build/debug/src/app/AdvenTally --config /tmp/adv/config.json \
+  --smoke-test --smoke-delay 1500 --page stations --theme dark --screenshot stations.png
 
 # Core only, no UI (prints the remote URLs)
 ./build/debug/src/app/AdvenTally --headless --config /tmp/adv/config.json
 ```
 
 `--config` keeps your real settings untouched. Without it the app uses the per-user config directory and, on first run, imports the v1 (Electron) `config.json` if one exists. A v1 file is migrated on load and kept as `config.v1.json`.
+
+## QML tests (the admin UI)
+
+`tests/qml/` drives the real admin screens with Qt Quick Test. Each `tst_*.qml` file gets a fresh running core with a simulated switcher (`testCore`, `testDesktop`), so the tests cover the whole path: QML → `CoreHost` → core thread → snapshot → models → QML. They run offscreen as part of `ctest`.
+
+```bash
+ctest --preset debug -R tst_qml --output-on-failure
+./build/debug/tests/qml/tst_qml -platform offscreen Stations::test_addEditDelete   # one test
+```
+
+Rows returned by `RowModel.at()` and `get()` are copies. Poll them with `tryVerify(() => …)`, not `tryCompare(row, …)`.
 
 ## E2E tests (the web remote in real browsers)
 
@@ -63,6 +78,7 @@ When stdin closes, the core exits cleanly.
 - tally colours through cuts and transitions;
 - acknowledging an admin message;
 - sending a message from the chat sheet;
+- the admin assigning a station, and disconnecting the remote until it is tapped;
 - **NO TALLY** when the switcher is lost;
 - **NO SIGNAL** when the server freezes (the server is frozen with `SIGSTOP`, so this test is skipped on Windows).
 

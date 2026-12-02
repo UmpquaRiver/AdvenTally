@@ -141,8 +141,14 @@ bool Gateway::listen(const QHostAddress &address, quint16 port, QString *error)
         return false;
     }
     connect(server.get(), &QAbstractHttpServer::newWebSocketConnection, this, &Gateway::onNewWebSocket);
-    // Accepted sockets are reparented to the gateway, so replacing the
-    // server keeps existing remotes connected.
+    if (m_server) {
+        // Moving to another port: stop listening on the old one, but keep its
+        // server object until shutdown. Remotes connected through it stay
+        // connected, and their sockets must not outlive the server's internals.
+        for (QTcpServer *old : m_server->servers())
+            old->close();
+        m_retired.push_back(std::move(m_server));
+    }
     m_server = std::move(server);
     return true;
 }

@@ -2,7 +2,7 @@
 
 Tally lights, operator messaging and push-to-talk for live video production. Phones and tablets act as tally displays in the browser, and the admin app runs natively on Windows, macOS and Linux.
 
-> **Status: 2.0 rewrite in progress (Phase 1 of 5: core).** The working app today is **v1** in [`legacy/`](legacy/) (Node/Electron, ATEM only). See [`docs/overhaul-plan.md`](docs/overhaul-plan.md) for the 2.0 plan.
+> **Status: 2.0 rewrite in progress (Phase 2 of 5: native admin).** The working app today is **v1** in [`legacy/`](legacy/) (Node/Electron, ATEM only). See [`docs/overhaul-plan.md`](docs/overhaul-plan.md) for the 2.0 plan.
 
 ## Repository layout
 
@@ -11,7 +11,10 @@ Tally lights, operator messaging and push-to-talk for live video production. Pho
 | `src/core/` | `libadventally-core`: switchers, tally, messaging, audio, web gateway (no UI) |
 | `src/app/` | native admin app (Qt 6 / QML) |
 | `tests/unit/` | C++ unit tests (Qt Test) |
+| `tests/qml/` | admin UI tests (Qt Quick Test) against a running core |
 | `tests/contract/` | web-remote protocol tests that run against v1 **and** the C++ core |
+| `tests/e2e/` | the web remote in real browsers (Playwright) |
+| `third_party/` | vendored code (qrcodegen, MIT) |
 | `tools/atem-sim/` | ATEM switcher simulator (UDP) for tests and demos |
 | `spikes/` | Phase 0 experiments to run on real devices |
 | `packaging/` | icons, Info.plist, desktop file, signing |
@@ -45,17 +48,30 @@ cd build/release && cpack                  # .zip (Windows) · .dmg (macOS) · .
 Other presets:
 
 - `asan`: AddressSanitizer + UBSan build (Linux/macOS).
-- `--smoke-test [--screenshot out.png]`: starts the app, renders one frame and exits. CI uses it on every OS.
+- `--smoke-test [--screenshot out.png] [--page sources] [--theme dark]`: starts the app, renders one frame and exits. CI uses it on every OS and keeps a screenshot of every screen.
 
 ## Tests
 
 ```bash
-ctest --preset debug                       # C++ unit tests
+ctest --preset debug                       # C++ unit tests and the QML UI tests
 cd legacy && npm install && cd ..          # once, for the v1 server
 cd tests/contract && npm test              # protocol contract vs v1 (Node 22+)
 ```
 
 See [`docs/testing.md`](docs/testing.md).
+
+## The admin app
+
+| Screen | What it does |
+|---|---|
+| **Live** (Ctrl+1) | Every station's tally, which remotes watch it, and unacknowledged messages. Click stations to message a group. |
+| **Comms** (Ctrl+2) | Message history with acknowledgements; message everyone or any set of stations. |
+| **Switchers** (Ctrl+3) | Add, edit, enable and remove switchers (ATEM, simulator). |
+| **Stations** (Ctrl+4) | Number, name, colour, tally and comms flags, and which switcher inputs each station follows. |
+| **Devices** (Ctrl+5) | Connected remotes: assign a station, disconnect, round-trip time. QR codes for phones. |
+| **Settings** (Ctrl+6) | Web port, theme, tray behaviour, logs, diagnostics export. |
+
+Closing the window keeps AdvenTally running in the tray (menu bar on macOS). Quit from the tray menu or with Ctrl+Q. Starting the app again brings the running window to the front. The log is kept in the `logs/` folder next to `config.json`.
 
 ## Supported platforms (2.0)
 

@@ -18,7 +18,7 @@ option(ADVENTALLY_SANITIZE "Build with AddressSanitizer + UBSan (GCC/Clang)" OFF
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CompilerWarnings)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Network HttpServer WebSockets Qml Quick QuickControls2)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Network HttpServer WebSockets Qml Quick QuickControls2 Widgets)
 qt_standard_project_setup(REQUIRES 6.8)
 
 if(ADVENTALLY_SANITIZE AND NOT MSVC)
@@ -26,6 +26,7 @@ if(ADVENTALLY_SANITIZE AND NOT MSVC)
     add_link_options(-fsanitize=address,undefined)
 endif()
 
+add_subdirectory(third_party)
 add_subdirectory(src/core)
 add_subdirectory(src/app)
 add_subdirectory(tools/atem-probe)
@@ -33,6 +34,7 @@ add_subdirectory(tools/atem-probe)
 if(ADVENTALLY_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests/unit)
+    add_subdirectory(tests/qml)
 endif()
 
 include(Packaging)

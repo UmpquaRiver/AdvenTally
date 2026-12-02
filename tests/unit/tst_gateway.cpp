@@ -6,6 +6,7 @@
 #include <QNetworkProxy>
 #include <QNetworkReply>
 #include <QSignalSpy>
+#include <QTcpSocket>
 #include <QTest>
 #include <QWebSocket>
 
@@ -211,7 +212,11 @@ private slots:
         // The old connection survives and still gets broadcasts.
         m_gw->setChat(QJsonArray{QJsonObject{{"id"_L1, 9}}});
         QTRY_COMPARE(r.count(u"chat"_s), 1);
-        // New remotes use the new port.
+        // The old port is closed; new remotes use the new one.
+        QTcpSocket probe;
+        probe.setProxy(QNetworkProxy::NoProxy);
+        probe.connectToHost(QHostAddress::LocalHost, m_port);
+        QVERIFY(!probe.waitForConnected(1000));
         m_port = newPort;
         Remote late(newPort);
         QTRY_COMPARE(late.messages.size(), 2);
