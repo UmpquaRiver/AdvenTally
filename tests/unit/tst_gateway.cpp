@@ -6,7 +6,7 @@
 #include <QNetworkProxy>
 #include <QNetworkReply>
 #include <QSignalSpy>
-#include <QTcpSocket>
+#include <QTcpServer>
 #include <QTest>
 #include <QWebSocket>
 
@@ -212,11 +212,12 @@ private slots:
         // The old connection survives and still gets broadcasts.
         m_gw->setChat(QJsonArray{QJsonObject{{"id"_L1, 9}}});
         QTRY_COMPARE(r.count(u"chat"_s), 1);
-        // The old port is closed; new remotes use the new one.
-        QTcpSocket probe;
-        probe.setProxy(QNetworkProxy::NoProxy);
-        probe.connectToHost(QHostAddress::LocalHost, m_port);
-        QVERIFY(!probe.waitForConnected(1000));
+        // The old port is released (bind it, rather than connect to it: on
+        // macOS a probe can get the freed port as its own source port and
+        // connect to itself). New remotes use the new port.
+        QTcpServer reuse;
+        QVERIFY2(reuse.listen(QHostAddress::LocalHost, m_port), qPrintable(reuse.errorString()));
+        reuse.close();
         m_port = newPort;
         Remote late(newPort);
         QTRY_COMPARE(late.messages.size(), 2);

@@ -221,7 +221,12 @@ jobs:
 
       - name: Package
         shell: bash
-        run: cd build/release && cpack
+        run: |
+          set -euo pipefail
+          (cd build/release && cpack)
+          if [ "$RUNNER_OS" = Linux ]; then
+            packaging/linux/make-appimage.sh build/release
+          fi
 
       - name: Smoke test (packaged app, bundled Qt only)
         shell: bash
@@ -232,17 +237,46 @@ jobs:
             Linux)
               tar xzf ../build/release/AdvenTally-*.tar.gz
               # Prove the bundle does not depend on the CI's Qt install.
-              env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 QT_QPA_PLATFORM=offscreen \
-                ./AdvenTally-*/bin/AdvenTally --smoke-test ;;
+              # The Settings screen loads the most QML modules (dialogs, QtCore).
+              for page in live settings; do
+                env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 QT_QPA_PLATFORM=offscreen \
+                  ./AdvenTally-*/bin/AdvenTally --smoke-test --page "$page"
+                env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 QT_QPA_PLATFORM=offscreen APPIMAGE_EXTRACT_AND_RUN=1 \
+                  ../build/release/AdvenTally-*.AppImage --smoke-test --page "$page"
+              done ;;
             Windows)
               unzip -q ../build/release/AdvenTally-*.zip
-              ./AdvenTally-*/bin/AdvenTally.exe --smoke-test ;;
+              for page in live settings; do
+                ./AdvenTally-*/bin/AdvenTally.exe --smoke-test --page "$page"
+              done ;;
             macOS)
               hdiutil attach ../build/release/AdvenTally-*.dmg -mountpoint /tmp/adv-dmg -nobrowse
               codesign --verify --deep --strict /tmp/adv-dmg/AdvenTally.app
-              /tmp/adv-dmg/AdvenTally.app/Contents/MacOS/AdvenTally --smoke-test
+              for page in live settings; do
+                /tmp/adv-dmg/AdvenTally.app/Contents/MacOS/AdvenTally --smoke-test --page "$page"
+              done
               hdiutil detach /tmp/adv-dmg ;;
           esac
+
+      # The installer: silent install, firewall rule present, the installed
+      # app starts, silent uninstall removes the rule again.
+      - name: Installer test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Get-ChildItem build/release/AdvenTally-*-windows-x64.exe | Select-Object -First 1
+          $dir = 'C:\AdvTest'
+          Start-Process -Wait -FilePath $installer.FullName -ArgumentList '/S', "/D=$dir"
+          if (-not (Test-Path "$dir\bin\AdvenTally.exe")) { throw 'not installed' }
+          netsh advfirewall firewall show rule name=AdvenTally verbose
+          if ($LASTEXITCODE -ne 0) { throw 'firewall rule missing' }
+          $p = Start-Process -FilePath "$dir\bin\AdvenTally.exe" -ArgumentList '--smoke-test' -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "installed app failed the smoke test ($($p.ExitCode))" }
+          Start-Process -Wait -FilePath "$dir\Uninstall.exe" -ArgumentList '/S', "_?=$dir"
+          netsh advfirewall firewall show rule name=AdvenTally | Out-Null
+          if ($LASTEXITCODE -eq 0) { throw 'firewall rule left behind' }
+          $global:LASTEXITCODE = 0
 
       - name: Upload package
         uses: actions/upload-artifact@v4
@@ -252,6 +286,8 @@ jobs:
             build/release/AdvenTally-*.tar.gz
             build/release/AdvenTally-*.zip
             build/release/AdvenTally-*.dmg
+            build/release/AdvenTally-*.exe
+            build/release/AdvenTally-*.AppImage
             screenshot-*.png
           if-no-files-found: error
 

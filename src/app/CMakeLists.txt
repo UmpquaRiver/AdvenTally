@@ -128,6 +128,18 @@ qt_generate_deploy_qml_app_script(
 )
 install(SCRIPT ${adventally_deploy_script})
 
+# The deploy step bundles the QML modules found by Qt's import scan of this
+# directory. That scan belongs to the executable, which has no QML files of
+# its own (they are in adventally_ui), so by default it never re-runs when a
+# screen adds an import. Make it depend on the UI's QML files. Deferred:
+# Qt creates the scan command when it finalizes the target.
+get_target_property(_ui_qml adventally_ui QT_QML_MODULE_QML_FILES)
+function(_adventally_rescan_on_qml_change)
+    add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/.qt/qml_imports/adventally_build.cmake"
+                       APPEND DEPENDS ${ARGN})
+endfunction()
+cmake_language(DEFER CALL _adventally_rescan_on_qml_change ${_ui_qml})
+
 if(UNIX AND NOT APPLE)
     install(FILES "${CMAKE_SOURCE_DIR}/packaging/linux/org.adventally.AdvenTally.desktop"
             DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)

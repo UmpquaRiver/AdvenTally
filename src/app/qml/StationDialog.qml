@@ -66,6 +66,8 @@ Dialog {
     title: isNew ? qsTr("Add station") : qsTr("Edit station %1").arg(numberBox.value)
     modal: true
     width: 560
+    padding: 18
+    topPadding: 8
     standardButtons: Dialog.Save | Dialog.Cancel
     Component.onCompleted: standardButton(Dialog.Save).enabled = Qt.binding(() => dialog.numberError.length === 0)
 

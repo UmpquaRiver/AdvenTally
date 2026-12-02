@@ -38,6 +38,8 @@ Dialog {
     title: isNew ? qsTr("Add switcher") : qsTr("Edit switcher")
     modal: true
     width: 440
+    padding: 18
+    topPadding: 8
     standardButtons: Dialog.Save | Dialog.Cancel
     Component.onCompleted: standardButton(Dialog.Save).enabled = Qt.binding(() => dialog.hostValid)
 

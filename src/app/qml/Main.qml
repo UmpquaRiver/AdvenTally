@@ -154,6 +154,15 @@ ApplicationWindow {
         function onActivateRequested() { root.bringToFront() }
         function onQuitRequested() { root.saveWindowState() }
     }
+    // macOS: clicking the Dock icon while the window is closed brings it back.
+    Connections {
+        target: Qt.application
+        enabled: Qt.platform.os === "osx"
+        function onStateChanged() {
+            if (Qt.application.state === Qt.ApplicationActive && !root.visible && !root.smokeTest)
+                root.bringToFront()
+        }
+    }
 
     // ---- Keyboard ----
     Repeater {

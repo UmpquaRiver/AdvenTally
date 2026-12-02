@@ -42,7 +42,8 @@ To build a self-contained package (it bundles the Qt runtime):
 
 ```bash
 cmake --preset release && cmake --build --preset release
-cd build/release && cpack                  # .zip (Windows) · .dmg (macOS) · .tar.gz (Linux)
+cd build/release && cpack                  # installer + .zip (Windows) · .dmg (macOS) · .tar.gz (Linux)
+packaging/linux/make-appimage.sh build/release   # Linux AppImage
 ```
 
 Other presets:
@@ -72,6 +73,14 @@ See [`docs/testing.md`](docs/testing.md).
 | **Settings** (Ctrl+6) | Web port, theme, tray behaviour, logs, diagnostics export. |
 
 Closing the window keeps AdvenTally running in the tray (menu bar on macOS). Quit from the tray menu or with Ctrl+Q. Starting the app again brings the running window to the front. The log is kept in the `logs/` folder next to `config.json`.
+
+## Installing a 2.0 build
+
+Builds come from CI (the *Artifacts* of a run). They are not signed by Microsoft or notarized by Apple, so each OS asks once:
+
+- **Windows:** run `AdvenTally-<version>-windows-x64.exe`. If SmartScreen warns, click **More info → Run anyway**. The installer adds a Windows Defender Firewall rule for AdvenTally, so phones can connect, and the uninstaller removes it. The `.zip` has the same app without an installer; it adds no firewall rule, so Windows asks the first time AdvenTally opens its port.
+- **macOS 14+:** open the `.dmg` and drag AdvenTally to Applications. The first launch is blocked: open **System Settings → Privacy & Security**, click **Open Anyway**, and confirm. (Control-click → Open no longer works on macOS 15.) Or run `xattr -dr com.apple.quarantine /Applications/AdvenTally.app` once. When macOS asks to find devices on the local network, click **Allow**: the switcher and phones need it.
+- **Linux:** `chmod +x AdvenTally-<version>-linux-x86_64.AppImage` and run it. The `.tar.gz` has the same files. On GNOME, the tray icon needs the *AppIndicator* extension; without a tray, closing the window quits. If a firewall is active, open the web port (default 8080): `sudo ufw allow 8080/tcp`, or `sudo firewall-cmd --permanent --add-port=8080/tcp && sudo firewall-cmd --reload`.
 
 ## Supported platforms (2.0)
 
