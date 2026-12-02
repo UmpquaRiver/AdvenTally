@@ -20,8 +20,14 @@ option(ADVENTALLY_FUZZ "Build the parser fuzz targets as libFuzzer binaries (Cla
 # local builds just run build/<preset>/src/app/AdvenTally.
 option(ADVENTALLY_LINUX_PACKAGE "Install for a Linux .deb/.rpm (/opt/adventally)" OFF)
 set(ADVENTALLY_PACKAGE_DISTRO "" CACHE STRING "Distro tag in Linux package names, e.g. ubuntu-24.04 or fedora-45")
-if(ADVENTALLY_LINUX_PACKAGE AND CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
-    set(CMAKE_INSTALL_PREFIX "/opt/adventally" CACHE PATH "Install prefix" FORCE)
+if(ADVENTALLY_LINUX_PACKAGE)
+    if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+        set(CMAKE_INSTALL_PREFIX "/opt/adventally" CACHE PATH "Install prefix" FORCE)
+    endif()
+    # The same layout on every distro (Fedora would default to lib64). Qt's
+    # deploy step must then not rewrite plugin RPATHs, which it gets wrong
+    # when the package build installs into a staging DESTDIR.
+    set(CMAKE_INSTALL_LIBDIR "lib" CACHE PATH "Library directory" FORCE)
 endif()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
