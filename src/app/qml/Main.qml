@@ -64,20 +64,20 @@ ApplicationWindow {
         base: Theme.surface
         alternateBase: Theme.surfaceAlt
         text: Theme.text
-        button: Theme.surfaceAlt
+        button: Theme.dark ? "#252525" : Theme.surfaceAlt   // btnNeutralTop
         buttonText: Theme.text
         brightText: "#ffffff"
         highlight: Theme.accent
         highlightedText: Theme.accentText
         placeholderText: Theme.textMuted
-        toolTipBase: Theme.surface
+        toolTipBase: Theme.dark ? "#1e1e1e" : Theme.surface  // menuBg
         toolTipText: Theme.text
-        light: Theme.dark ? "#3d4046" : "#ffffff"
-        midlight: Theme.dark ? "#34373d" : "#f4f4f4"
-        mid: Theme.border
-        dark: Theme.dark ? "#111214" : "#a6a6a6"
+        light: Theme.dark ? "#2c2c2c" : "#ffffff"
+        midlight: Theme.dark ? "#252525" : "#f4f4f4"
+        mid: Theme.controlEdge
+        dark: Theme.dark ? "#0c0c0c" : "#a6a6a6"
         shadow: "#000000"
-        link: Theme.accent
+        link: Theme.focus
     }
 
     Settings {
@@ -246,14 +246,14 @@ ApplicationWindow {
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
                             height: 3
-                            color: tab.current ? Theme.accent : tab.hovered ? Theme.border : "transparent"
+                            color: tab.current ? Theme.focus : tab.hovered ? Theme.controlEdge : "transparent"
                         }
                         Rectangle {
                             anchors.fill: parent
                             anchors.margins: 4
                             color: "transparent"
                             border.width: tab.visualFocus ? 2 : 0
-                            border.color: Theme.accent
+                            border.color: Theme.focus
                             radius: 3
                         }
                     }
@@ -267,7 +267,7 @@ ApplicationWindow {
                         Rectangle {
                             visible: tab.badge > 0
                             radius: height / 2
-                            color: Theme.bad
+                            color: Theme.badFill
                             implicitHeight: 16
                             implicitWidth: Math.max(16, badgeText.implicitWidth + 8)
                             Label {
@@ -362,7 +362,7 @@ ApplicationWindow {
                 visible: modelData.text.length > 0
                 Layout.fillWidth: true
                 implicitHeight: bannerText.implicitHeight + 14
-                color: modelData.error ? Theme.bad : Theme.warn
+                color: modelData.error ? Theme.badFill : Theme.warn
                 Label {
                     id: bannerText
                     anchors.fill: parent
@@ -416,11 +416,12 @@ ApplicationWindow {
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         background: Rectangle {
             radius: Theme.radius
-            color: Theme.dark ? "#e6e6e6" : "#2b2b2b"
+            color: Theme.dark ? "#1e1e1e" : "#2b2b2b"   // menuBg
+            border.color: Theme.dark ? "#3a3a3a" : "transparent"
         }
         contentItem: Label {
             text: toast.message
-            color: Theme.dark ? "#1e1e1e" : "#ffffff"
+            color: Theme.dark ? "#dddddd" : "#ffffff"
             wrapMode: Text.WordWrap
             width: Math.min(implicitWidth, root.width * 0.6)
         }

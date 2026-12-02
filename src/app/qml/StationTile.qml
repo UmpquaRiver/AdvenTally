@@ -58,7 +58,7 @@ AbstractButton {
             radius: Theme.radius + 3
             color: "transparent"
             border.width: 2
-            border.color: Theme.accent
+            border.color: Theme.focus
             visible: tile.selected || tile.visualFocus
             opacity: tile.selected ? 1 : 0.6
         }

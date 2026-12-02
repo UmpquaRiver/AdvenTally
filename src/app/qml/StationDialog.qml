@@ -134,7 +134,7 @@ Dialog {
                             radius: 13
                             color: swatch.modelData.length > 0 ? swatch.modelData : "transparent"
                             border.width: dialog.color === swatch.modelData || swatch.visualFocus ? 3 : 1
-                            border.color: dialog.color === swatch.modelData || swatch.visualFocus ? Theme.accent : Theme.border
+                            border.color: dialog.color === swatch.modelData || swatch.visualFocus ? Theme.focus : Theme.border
                             Label {
                                 anchors.centerIn: parent
                                 visible: swatch.modelData.length === 0

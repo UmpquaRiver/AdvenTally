@@ -15,7 +15,7 @@ RadioButton {
         y: control.topPadding + (control.availableHeight - height) / 2
         radius: width / 2
         color: Theme.surface
-        border.color: control.checked || control.visualFocus ? Theme.accent : Theme.textMuted
+        border.color: control.checked || control.visualFocus ? Theme.focus : Theme.textMuted
         border.width: control.visualFocus ? 2 : 1
         opacity: control.enabled ? 1 : 0.4
         Rectangle {
@@ -23,7 +23,7 @@ RadioButton {
             width: 8
             height: 8
             radius: 4
-            color: Theme.accent
+            color: Theme.focus
             visible: control.checked
         }
     }

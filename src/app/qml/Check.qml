@@ -15,7 +15,7 @@ CheckBox {
         y: control.topPadding + (control.availableHeight - height) / 2
         radius: 3
         color: control.checked ? Theme.accent : Theme.surface
-        border.color: control.checked ? Theme.accent : control.visualFocus ? Theme.accent : Theme.textMuted
+        border.color: control.checked ? Theme.accent : control.visualFocus ? Theme.focus : Theme.textMuted
         border.width: control.visualFocus ? 2 : 1
         opacity: control.enabled ? 1 : 0.4
 
