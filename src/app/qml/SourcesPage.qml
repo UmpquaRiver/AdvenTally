@@ -144,14 +144,6 @@ Page {
             title: qsTr("Configuration")
             padding: 0
 
-            actions: [
-                Button {
-                    text: qsTr("Reconnect all")
-                    visible: page.core.sources.count > 0
-                    onClicked: page.core.restartSources()
-                }
-            ]
-
             Label {
                 anchors.centerIn: parent
                 visible: !page.adding && page.selectedId.length === 0
@@ -164,30 +156,6 @@ Page {
                 visible: page.adding || page.selectedId.length > 0
                 spacing: 0
 
-                // Connection state.
-                RowLayout {
-                    visible: !page.adding && list.currentItem !== null
-                    Layout.fillWidth: true
-                    Layout.margins: 16
-                    Layout.bottomMargin: 0
-                    spacing: 8
-                    StatusDot {
-                        dotColor: list.currentItem && list.currentItem.isEnabled
-                                  ? Theme.statusColor(list.currentItem.status) : Theme.idle
-                    }
-                    Label {
-                        readonly property var r: list.currentItem
-                        text: !r ? ""
-                            : !r.isEnabled ? qsTr("Not connecting (turned off)")
-                            : r.status === "connected" ? qsTr("Connected · %n input(s)", "", r.inputCount)
-                            : r.detail.length > 0 ? Theme.statusLabel(r.status) + " · " + r.detail
-                            : Theme.statusLabel(r.status)
-                        color: r && r.isEnabled && r.status === "failed" ? Theme.bad : Theme.textMuted
-                        wrapMode: Text.WordWrap
-                        Layout.fillWidth: true
-                    }
-                }
-
                 ScrollView {
                     id: scroller
                     Layout.fillWidth: true
@@ -199,6 +167,8 @@ Page {
                         id: editor
                         objectName: "sourceEditor"
                         core: page.core
+                        liveRow: page.adding ? null : list.currentItem
+                        onReconnectClicked: page.core.restartSource(page.selectedId)
                         x: 16
                         y: 16
                         width: Math.min(620, scroller.availableWidth - 32)
@@ -216,11 +186,9 @@ Page {
                     spacing: 8
                     Item { Layout.fillWidth: true }
                     Button {
-                        text: page.adding ? qsTr("Cancel") : qsTr("Revert")
-                        enabled: page.adding || editor.dirty
-                        onClicked: page.adding ? page.select(page.core.sources.count > 0
-                                                             ? page.core.sources.at(0).sourceId : "")
-                                               : editor.revert()
+                        text: qsTr("Cancel")
+                        visible: page.adding
+                        onClicked: page.select(page.core.sources.count > 0 ? page.core.sources.at(0).sourceId : "")
                     }
                     Button {
                         objectName: "saveButton"

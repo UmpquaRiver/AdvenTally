@@ -46,7 +46,7 @@ Page {
             return qsTr("Everyone")
         if (selected.length === 1)
             return selected[0] + " · " + stationName(selected[0])
-        return qsTr("%n stations", "", selected.length)
+        return qsTr("%1 stations").arg(selected.length)
     }
     function send() {
         const text = messageField.text.trim()

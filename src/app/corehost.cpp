@@ -359,9 +359,9 @@ void CoreHost::removeSource(const QString &id)
     onCore([core = m_core, id] { core->removeSource(id); });
 }
 
-void CoreHost::restartSources()
+void CoreHost::restartSource(const QString &id)
 {
-    onCore([core = m_core] { core->restartSources(); });
+    onCore([core = m_core, id] { core->restartSource(id); });
 }
 
 // ---- Devices and settings ----------------------------------------------------

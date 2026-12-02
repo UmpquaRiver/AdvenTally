@@ -31,8 +31,8 @@ Page {
     function since(d) {
         const s = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000))
         if (s < 60) return qsTr("just now")
-        if (s < 3600) return qsTr("%n min", "", Math.floor(s / 60))
-        return qsTr("%n h", "", Math.floor(s / 3600))
+        if (s < 3600) return qsTr("%1 min").arg(Math.floor(s / 60))
+        return qsTr("%1 h").arg(Math.floor(s / 3600))
     }
 
     background: Rectangle { color: Theme.window }

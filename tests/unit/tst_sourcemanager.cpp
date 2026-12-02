@@ -103,6 +103,29 @@ private slots:
         QCOMPARE(mgr.states().value(u"x"_s).status, SourceStatus::Failed);
     }
 
+    void reconnectsOneSource()
+    {
+        SourceManager mgr;
+        mgr.setSources({sim(u"a"_s), sim(u"b"_s)});
+        QTRY_COMPARE(mgr.states().value(u"a"_s).status, SourceStatus::Connected);
+        QTRY_COMPARE(mgr.states().value(u"b"_s).status, SourceStatus::Connected);
+        auto *a = mgr.adapter(u"a"_s);
+        auto *b = mgr.adapter(u"b"_s);
+
+        mgr.restart(u"a"_s);
+        QVERIFY(mgr.adapter(u"a"_s) != a); // a fresh adapter...
+        QCOMPARE(mgr.adapter(u"b"_s), b);  // ...and the other one untouched
+        QTRY_COMPARE(mgr.states().value(u"a"_s).status, SourceStatus::Connected);
+
+        mgr.restart(u"nope"_s); // unknown: nothing happens
+        SourceConfig off = sim(u"b"_s);
+        off.enabled = false;
+        mgr.setSources({sim(u"a"_s), off});
+        mgr.restart(u"b"_s); // disabled: stays off
+        QVERIFY(!mgr.adapter(u"b"_s));
+        QCOMPARE(mgr.states().value(u"b"_s).status, SourceStatus::Disabled);
+    }
+
     void watchdogRestartsAHungAdapter()
     {
         HangingAdapter::starts = 0;

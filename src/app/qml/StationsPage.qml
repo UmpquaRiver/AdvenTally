@@ -204,11 +204,9 @@ Page {
                     spacing: 8
                     Item { Layout.fillWidth: true }
                     Button {
-                        text: page.adding ? qsTr("Cancel") : qsTr("Revert")
-                        enabled: page.adding || editor.dirty
-                        onClicked: page.adding ? page.select(page.core.stations.count > 0
-                                                             ? page.core.stations.at(0).uid : "")
-                                               : editor.revert()
+                        text: qsTr("Cancel")
+                        visible: page.adding
+                        onClicked: page.select(page.core.stations.count > 0 ? page.core.stations.at(0).uid : "")
                     }
                     Button {
                         objectName: "saveButton"

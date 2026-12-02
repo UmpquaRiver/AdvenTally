@@ -75,14 +75,14 @@ void SourceManager::stopAll()
     }
 }
 
-void SourceManager::restartAll()
+void SourceManager::restart(const QString &id)
 {
-    for (auto it = m_states.cbegin(); it != m_states.cend(); ++it) {
-        if (!it->config.enabled)
-            continue;
-        stopRunner(it.key());
-        startRunner(it->config);
-    }
+    const auto it = m_states.constFind(id);
+    if (it == m_states.cend() || !it->config.enabled)
+        return;
+    const SourceConfig config = it->config;
+    stopRunner(id);
+    startRunner(config);
 }
 
 void SourceManager::startRunner(const SourceConfig &config)

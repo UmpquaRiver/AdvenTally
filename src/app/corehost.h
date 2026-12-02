@@ -88,7 +88,7 @@ public:
     /** Add (no sourceId) or replace a source: {sourceId, type, name, isEnabled, params}. */
     Q_INVOKABLE void saveSource(const QVariantMap &source);
     Q_INVOKABLE void removeSource(const QString &id);
-    Q_INVOKABLE void restartSources();
+    Q_INVOKABLE void restartSource(const QString &id);
 
     // ---- Devices and settings ----------------------------------------------
     /** station 0: all cameras. */

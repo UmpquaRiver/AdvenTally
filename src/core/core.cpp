@@ -403,9 +403,9 @@ void Core::stopSources()
     m_sources->stopAll();
 }
 
-void Core::restartSources()
+void Core::restartSource(const QString &id)
 {
-    m_sources->restartAll();
+    m_sources->restart(id);
 }
 
 } // namespace adv

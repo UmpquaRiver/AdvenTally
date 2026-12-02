@@ -23,15 +23,15 @@ AbstractButton {
     signal selectToggled()
 
     readonly property string details: {
-        const lines = [qsTr("%n remote(s) watching", "", devices)]
+        const lines = [devices === 1 ? qsTr("1 remote watching") : qsTr("%1 remotes watching").arg(devices)]
         if (audioDevices > 0)
-            lines.push(qsTr("%n with audio", "", audioDevices))
+            lines.push(qsTr("%1 with audio").arg(audioDevices))
         if (!showOnTally)
             lines.push(qsTr("Hidden on remotes"))
         if (!commsEnabled)
             lines.push(qsTr("Messages off"))
         if (unacked > 0)
-            lines.push(qsTr("%n message(s) not acknowledged", "", unacked))
+            lines.push(unacked === 1 ? qsTr("1 message not acknowledged") : qsTr("%1 messages not acknowledged").arg(unacked))
         return lines.join("\n")
     }
 

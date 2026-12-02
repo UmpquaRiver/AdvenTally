@@ -96,7 +96,8 @@ public:
     void disconnectClient(int connectionId);
     /** Stop all sources now (stations show Unknown); config unchanged. */
     Q_INVOKABLE void stopSources();
-    Q_INVOKABLE void restartSources();
+    /** Reconnect one source now. */
+    Q_INVOKABLE void restartSource(const QString &id);
 
 signals:
     /** Coalesced: at most one per event-loop pass. */

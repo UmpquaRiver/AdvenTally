@@ -104,13 +104,23 @@ Item {
             compare(dialog.values.port, 39100)
             compare(dialog.editorFor("port").value, 39100)
             verify(!dialog.dirty)
+            // Unsaved changes are dropped when another switcher is selected.
             dialog.setValue("port", 39101)
             verify(dialog.dirty)
-            dialog.revert()
+            page.select("sim-1")
+            page.select("tsl-1")
             compare(dialog.values.port, 39100)
             verify(!dialog.dirty)
             testCore.removeSource("tsl-1")
             tryCompare(testCore.sources, "count", 1)
+        }
+
+        function test_reconnectOneSwitcher() {
+            page.select("sim-1")
+            const editor = findChild(page, "sourceEditor")
+            tryVerify(() => editor.liveRow !== null && editor.liveRow.status === "connected", 5000)
+            editor.reconnectClicked() // the core test checks that only this one restarts
+            tryVerify(() => testCore.sources.get("sim-1").status === "connected", 5000)
         }
     }
 }

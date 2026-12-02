@@ -24,6 +24,10 @@ ColumnLayout {
     /** Changed since loaded or saved. */
     property bool dirty: false
     readonly property bool canSave: hostValid && (dirty || isNew)
+    /** The switcher's live row from the list (status, detail, inputCount), for the Status line. */
+    property var liveRow: null
+
+    signal reconnectClicked()
 
     function infoFor(t) {
         for (let i = 0; i < types.length; ++i)
@@ -94,10 +98,6 @@ ColumnLayout {
         if (isNew)
             typeBox.forceActiveFocus()
     }
-    function revert() {
-        openFor(sourceId.length > 0 ? core.sources.get(sourceId) : {})
-    }
-
     readonly property bool hostValid: {
         for (const p of fields)
             if (p.kind === "host" && !hostOk(values[p.key]))
@@ -129,6 +129,37 @@ ColumnLayout {
         columns: 2
         columnSpacing: 12
         rowSpacing: 10
+
+        Label {
+            visible: !editor.isNew && editor.liveRow !== null
+            text: qsTr("Status")
+            color: Theme.textMuted
+        }
+        RowLayout {
+            visible: !editor.isNew && editor.liveRow !== null
+            Layout.fillWidth: true
+            spacing: 8
+            StatusDot {
+                dotColor: editor.liveRow && editor.liveRow.isEnabled
+                          ? Theme.statusColor(editor.liveRow.status) : Theme.idle
+            }
+            Label {
+                readonly property var r: editor.liveRow
+                text: !r ? ""
+                    : !r.isEnabled ? qsTr("Off")
+                    : r.status === "connected" ? (r.inputCount === 1 ? qsTr("Connected · 1 input") : qsTr("Connected · %1 inputs").arg(r.inputCount))
+                    : r.detail.length > 0 ? Theme.statusLabel(r.status) + " · " + r.detail
+                    : Theme.statusLabel(r.status)
+                color: r && r.isEnabled && r.status === "failed" ? Theme.bad : Theme.text
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+            Button {
+                text: qsTr("Reconnect")
+                enabled: editor.liveRow !== null && editor.liveRow.isEnabled
+                onClicked: editor.reconnectClicked()
+            }
+        }
 
         Label { text: qsTr("Type"); color: Theme.textMuted; Layout.preferredWidth: 110 }
         // The type is chosen when adding; after that it is fixed.

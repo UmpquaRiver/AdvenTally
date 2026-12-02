@@ -47,9 +47,6 @@ ColumnLayout {
         if (isNew)
             nameField.forceActiveFocus()
     }
-    function revert() {
-        openFor(uid.length > 0 ? core.stations.get(uid) : {})
-    }
     function save() {
         if (!canSave)
             return
