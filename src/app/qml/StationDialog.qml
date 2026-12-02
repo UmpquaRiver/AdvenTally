@@ -148,12 +148,12 @@ Dialog {
 
             Item { width: 1; height: 1 }
             RowLayout {
-                CheckBox {
+                Check {
                     id: tallyBox
                     objectName: "tallyBox"
                     text: qsTr("Show on remotes")
                 }
-                CheckBox {
+                Check {
                     id: commsBox
                     objectName: "commsBox"
                     text: qsTr("Messages (comms)")

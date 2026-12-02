@@ -13,27 +13,25 @@ Page {
     background: Rectangle { color: Theme.window }
     padding: Theme.pad
 
-    ColumnLayout {
+    Panel {
         anchors.fill: parent
-        spacing: Theme.gap
+        title: qsTr("Switchers")
+        padding: 0
 
-        PageHeader {
-            Layout.fillWidth: true
-            title: qsTr("Switchers")
-            subtitle: qsTr("Where tally comes from. Stations follow inputs on one or more switchers.")
+        actions: [
             Button {
                 text: qsTr("Reconnect all")
-                enabled: page.core.sources.count > 0
+                visible: page.core.sources.count > 0
                 onClicked: page.core.restartSources()
-            }
+            },
             Button {
                 text: qsTr("Add switcher…")
-                highlighted: true
                 onClicked: dialog.openFor({})
             }
-        }
+        ]
 
         Label {
+            anchors.centerIn: parent
             visible: page.core.sources.count === 0
             text: qsTr("No switchers. Add one to get tally.")
             color: Theme.textMuted
@@ -41,16 +39,15 @@ Page {
 
         ListView {
             id: list
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            anchors.fill: parent
             clip: true
-            spacing: 10
             model: page.core.sources
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar {}
 
-            delegate: Rectangle {
+            delegate: Item {
                 id: card
+                required property int index
                 required property string sourceId
                 required property string type
                 required property string typeName
@@ -61,56 +58,53 @@ Page {
                 required property string detail
                 required property int inputCount
 
-                width: ListView.view.width - 14
-                implicitHeight: content.implicitHeight + 28
-                radius: Theme.radius
-                color: Theme.surface
-                border.color: Theme.border
+                width: ListView.view.width
+                implicitHeight: content.implicitHeight + 20
+
+                Rectangle {
+                    visible: card.index > 0
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    height: 1
+                    color: Theme.border
+                }
 
                 RowLayout {
                     id: content
                     anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 14
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    spacing: 12
 
                     StatusDot {
-                        dotColor: Theme.statusColor(card.status)
-                        implicitWidth: 14
-                        implicitHeight: 14
+                        dotColor: card.isEnabled ? Theme.statusColor(card.status) : Theme.idle
                     }
-                    ColumnLayout {
+                    Label {
+                        text: card.name
+                        font.weight: Font.Bold
+                        color: Theme.text
+                        elide: Text.ElideRight
+                        Layout.maximumWidth: 220
+                    }
+                    Label {
+                        text: [card.typeName, card.summary].filter(t => t.length > 0).join(" · ")
+                        color: Theme.textMuted
+                        elide: Text.ElideRight
+                        Layout.maximumWidth: 260
+                    }
+                    Label {
+                        text: !card.isEnabled ? Theme.statusLabel("off")
+                            : card.status === "connected" ? qsTr("%n input(s)", "", card.inputCount)
+                            : card.detail.length > 0 ? card.detail : Theme.statusLabel(card.status)
+                        color: card.isEnabled && card.status === "failed" ? Theme.bad : Theme.textMuted
+                        elide: Text.ElideRight
                         Layout.fillWidth: true
-                        spacing: 2
-                        RowLayout {
-                            spacing: 8
-                            Label {
-                                text: card.name
-                                font.pixelSize: 16
-                                font.weight: Font.DemiBold
-                                color: Theme.text
-                            }
-                            Label {
-                                text: card.typeName
-                                color: Theme.textMuted
-                            }
-                        }
-                        Label {
-                            text: card.summary
-                            visible: text.length > 0
-                            color: Theme.textMuted
-                        }
-                        Label {
-                            text: Theme.statusLabel(card.status)
-                                  + (card.detail.length > 0 ? " · " + card.detail : "")
-                                  + (card.status === "connected" ? qsTr(" · %n input(s)", "", card.inputCount) : "")
-                            color: card.status === "failed" ? Theme.bad : Theme.text
-                            wrapMode: Text.WordWrap
-                            Layout.fillWidth: true
-                        }
                     }
-                    Switch {
+                    Check {
+                        text: qsTr("Enabled")
                         checked: card.isEnabled
-                        text: card.isEnabled ? qsTr("On") : qsTr("Off")
                         Accessible.name: qsTr("Enable %1").arg(card.name)
                         onToggled: {
                             const r = page.core.sources.get(card.sourceId)

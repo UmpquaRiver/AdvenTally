@@ -237,7 +237,7 @@ Dialog {
             }
         }
 
-        CheckBox {
+        Check {
             id: enabledBox
             text: qsTr("Connect to this switcher")
         }

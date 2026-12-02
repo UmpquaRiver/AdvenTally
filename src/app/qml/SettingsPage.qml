@@ -31,31 +31,15 @@ Page {
     background: Rectangle { color: Theme.window }
     padding: Theme.pad
 
-    component Section: Rectangle {
-        default property alias content: body.data
-        property string title
+    component Section: Panel {
+        default property alias body: column.data
         Layout.fillWidth: true
-        implicitHeight: body.implicitHeight + titleLabel.implicitHeight + 40
-        radius: Theme.radius
-        color: Theme.surface
-        border.color: Theme.border
-        Label {
-            id: titleLabel
-            x: 16
-            y: 14
-            text: parent.title
-            font.pixelSize: 16
-            font.weight: Font.DemiBold
-            color: Theme.text
-        }
+        padding: 12
+        contentHeight: column.implicitHeight
         ColumnLayout {
-            id: body
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: titleLabel.bottom
-            anchors.margins: 16
-            anchors.topMargin: 10
-            spacing: 10
+            id: column
+            width: parent.width
+            spacing: 8
         }
     }
 
@@ -68,11 +52,6 @@ Page {
         ColumnLayout {
             width: scroller.availableWidth
             spacing: Theme.gap
-
-            PageHeader {
-                Layout.fillWidth: true
-                title: qsTr("Settings")
-            }
 
             Section {
                 title: qsTr("Web remote")
@@ -122,7 +101,7 @@ Page {
                         model: [{ key: "system", label: qsTr("Match system") },
                                 { key: "light", label: qsTr("Light") },
                                 { key: "dark", label: qsTr("Dark") }]
-                        RadioButton {
+                        Radio {
                             required property var modelData
                             text: modelData.label
                             checked: page.themeMode === modelData.key
@@ -134,7 +113,7 @@ Page {
 
             Section {
                 title: qsTr("Window")
-                CheckBox {
+                Check {
                     text: qsTr("Keep running in the tray when the window is closed")
                     enabled: page.desktop.trayAvailable
                     checked: page.closeToTray && page.desktop.trayAvailable
@@ -150,7 +129,7 @@ Page {
                     Layout.fillWidth: true
                 }
                 Label {
-                    text: qsTr("Shortcuts: Ctrl+1 … Ctrl+6 switch screens, Ctrl+L writes a message, Esc clears the Live selection.")
+                    text: qsTr("Shortcuts: Ctrl+1 … Ctrl+5 switch screens, Ctrl+L writes a message, Esc clears the stations chosen for a message.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
@@ -209,7 +188,7 @@ Page {
                         font.family: "monospace"
                         font.pixelSize: 11
                         text: page.visible ? page.desktop.recentLog() : ""
-                        background: Rectangle { color: Theme.surfaceAlt; radius: 4 }
+                        background: Rectangle { color: Theme.surface; border.color: Theme.border; radius: 2 }
                     }
                 }
             }

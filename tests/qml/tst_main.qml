@@ -27,6 +27,8 @@ Item {
             verify(Theme.dark)
             win.showPage("settings")
             compare(win.pages[win.currentPage].key, "settings")
+            win.showPage("comms") // old name for the chat, now on Live
+            compare(win.pages[win.currentPage].key, "live")
             win.close()
         }
     }

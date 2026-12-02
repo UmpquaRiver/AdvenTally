@@ -51,36 +51,32 @@ Page {
         anchors.fill: parent
         spacing: Theme.pad
 
-        ColumnLayout {
+        Panel {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: Theme.gap
-
-            PageHeader {
-                Layout.fillWidth: true
-                title: qsTr("Devices")
-                subtitle: qsTr("Phones and tablets showing the tally page. Assign a station to point a remote at it.")
-            }
+            title: qsTr("Remotes")
+            padding: 0
 
             Label {
+                anchors.centerIn: parent
                 visible: page.core.clients.count === 0
+                width: parent.width - 40
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
                 text: qsTr("No remotes connected. Scan a QR code with a phone on the same network.")
                 color: Theme.textMuted
-                wrapMode: Text.WordWrap
-                Layout.fillWidth: true
             }
 
             ListView {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
+                anchors.fill: parent
                 clip: true
-                spacing: 6
                 model: page.core.clients
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar {}
 
                 delegate: Item {
                     id: device
+                    required property int index
                     required property int connectionId
                     required property string address
                     required property bool v2
@@ -89,53 +85,49 @@ Page {
                     required property int rttMs
                     required property var connectedAt
 
-                    width: ListView.view.width - 14
-                    implicitHeight: 60
+                    width: ListView.view.width
+                    implicitHeight: 48
 
                     Rectangle {
-                        anchors.fill: parent
-                        radius: Theme.radius
-                        color: Theme.surface
-                        border.color: Theme.border
+                        visible: device.index > 0
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        height: 1
+                        color: Theme.border
                     }
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 14
+                        anchors.leftMargin: 12
                         anchors.rightMargin: 12
                         spacing: 12
 
                         StatusDot {
                             dotColor: device.rttMs < 0 ? Theme.idle : device.rttMs < 150 ? Theme.ok
                                     : device.rttMs < 500 ? Theme.warn : Theme.bad
+                            HoverHandler { id: rttHover }
+                            ToolTip.visible: rttHover.hovered
+                            ToolTip.text: device.rttMs >= 0 ? qsTr("%1 ms").arg(device.rttMs) : qsTr("No round-trip time yet")
                         }
-                        ColumnLayout {
+                        Label {
+                            text: device.address
+                            font.weight: Font.Bold
+                            color: Theme.text
+                        }
+                        Label {
+                            text: {
+                                page.tick // re-evaluate periodically
+                                if (!device.v2)
+                                    return qsTr("Old page: reload it to manage")
+                                return page.since(device.connectedAt)
+                            }
+                            color: Theme.textMuted
+                            elide: Text.ElideRight
                             Layout.fillWidth: true
-                            spacing: 1
-                            Label {
-                                text: device.address
-                                font.pixelSize: 15
-                                font.weight: Font.DemiBold
-                                color: Theme.text
-                            }
-                            Label {
-                                text: {
-                                    page.tick // re-evaluate periodically
-                                    const parts = [qsTr("connected %1").arg(page.since(device.connectedAt))]
-                                    if (device.rttMs >= 0)
-                                        parts.push(qsTr("%1 ms").arg(device.rttMs))
-                                    if (!device.v2)
-                                        parts.push(qsTr("old page: reload it to manage"))
-                                    else if (device.audioReady)
-                                        parts.push(qsTr("audio ready"))
-                                    return parts.join("  ·  ")
-                                }
-                                color: Theme.textMuted
-                                elide: Text.ElideRight
-                                Layout.fillWidth: true
-                            }
                         }
                         ComboBox {
-                            Layout.preferredWidth: 220
+                            Layout.preferredWidth: 200
                             enabled: device.v2
                             model: page.assignable
                             textRole: "label"
@@ -154,36 +146,22 @@ Page {
         }
 
         // ---- Connect a phone ----
-        Rectangle {
+        Panel {
+            Layout.preferredWidth: 280
             Layout.fillHeight: true
-            Layout.preferredWidth: 300
-            radius: Theme.radius
-            color: Theme.surface
-            border.color: Theme.border
+            title: qsTr("Connect a phone")
+            padding: 12
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 16
                 spacing: 10
 
                 Label {
-                    text: qsTr("Connect a phone")
-                    font.pixelSize: 16
-                    font.weight: Font.DemiBold
-                    color: Theme.text
-                }
-                Label {
-                    text: page.core.webPort > 0
-                          ? qsTr("Join the same network, then scan or open:")
-                          : qsTr("The web port is closed. Choose another port in Settings.")
-                    color: page.core.webPort > 0 ? Theme.textMuted : Theme.bad
-                    wrapMode: Text.WordWrap
-                    Layout.fillWidth: true
-                }
-                Label {
-                    visible: page.core.webPort > 0 && page.core.remoteUrls.length === 0
-                    text: qsTr("No network address found. Is this computer on the network?")
-                    color: Theme.warn
+                    visible: page.core.webPort === 0 || page.core.remoteUrls.length === 0
+                    text: page.core.webPort === 0
+                          ? qsTr("The web port is closed. Choose another port in Settings.")
+                          : qsTr("No network address found. Is this computer on the network?")
+                    color: Theme.bad
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                 }
@@ -209,7 +187,7 @@ Page {
                                     implicitWidth: 196
                                     implicitHeight: 196
                                     color: "#ffffff"
-                                    radius: 6
+                                    radius: Theme.radius
                                     // Shown at its own size: whole pixels per module stay sharp.
                                     Image {
                                         anchors.centerIn: parent
@@ -224,7 +202,6 @@ Page {
                                     Label {
                                         text: qrItem.modelData
                                         color: Theme.text
-                                        font.family: "monospace"
                                     }
                                     ToolButton {
                                         text: qsTr("Copy")

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The admin window: a sidebar with the six screens, status at a glance, and
-// desktop behaviour (tray, remembered window state, keyboard shortcuts).
+// The admin window: a top bar with the screens, a status bar, and desktop
+// behaviour (tray, remembered window state, keyboard shortcuts).
 import QtCore
 import QtQuick
 import QtQuick.Controls
@@ -19,7 +19,6 @@ ApplicationWindow {
 
     readonly property var pages: [
         { key: "live", title: qsTr("Live") },
-        { key: "comms", title: qsTr("Comms") },
         { key: "sources", title: qsTr("Switchers") },
         { key: "stations", title: qsTr("Stations") },
         { key: "devices", title: qsTr("Devices") },
@@ -28,6 +27,8 @@ ApplicationWindow {
     property int currentPage: 0
 
     function showPage(key) {
+        if (key === "comms")
+            key = "live" // Comms is part of Live now
         for (let i = 0; i < pages.length; ++i)
             if (pages[i].key === key)
                 currentPage = i
@@ -51,8 +52,8 @@ ApplicationWindow {
 
     width: 1180
     height: 760
-    minimumWidth: 900
-    minimumHeight: 600
+    minimumWidth: 860
+    minimumHeight: 560
     title: qsTr("AdvenTally")
     color: Theme.window
 
@@ -71,10 +72,10 @@ ApplicationWindow {
         placeholderText: Theme.textMuted
         toolTipBase: Theme.surface
         toolTipText: Theme.text
-        light: Theme.dark ? "#3a404b" : "#ffffff"
-        midlight: Theme.dark ? "#323843" : "#eceef2"
+        light: Theme.dark ? "#3d4046" : "#ffffff"
+        midlight: Theme.dark ? "#34373d" : "#f4f4f4"
         mid: Theme.border
-        dark: Theme.dark ? "#101216" : "#a9afb9"
+        dark: Theme.dark ? "#111214" : "#a6a6a6"
         shadow: "#000000"
         link: Theme.accent
     }
@@ -193,182 +194,209 @@ ApplicationWindow {
         function onNotice(message) { toast.show(message) }
     }
 
-    RowLayout {
+    header: Rectangle {
+        implicitHeight: 44
+        color: Theme.header
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 1
+            color: Theme.border
+        }
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            spacing: 4
+
+            Label {
+                text: "AdvenTally"
+                font.pixelSize: 20
+                font.weight: Font.Black
+                color: Theme.text
+                Layout.rightMargin: 20
+            }
+
+            Repeater {
+                model: root.pages
+                delegate: AbstractButton {
+                    id: tab
+                    required property var modelData
+                    required property int index
+                    readonly property bool current: root.currentPage === index
+                    readonly property int badge: modelData.key === "live" && !current ? root.core.unackedTotal : 0
+                    Layout.fillHeight: true
+                    leftPadding: 12
+                    rightPadding: 12
+                    focusPolicy: Qt.TabFocus
+                    hoverEnabled: true
+                    onClicked: root.currentPage = index
+                    Accessible.role: Accessible.PageTab
+                    Accessible.name: modelData.title
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 800
+                    ToolTip.text: "Ctrl+" + (index + 1)
+
+                    background: Item {
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            height: 3
+                            color: tab.current ? Theme.accent : tab.hovered ? Theme.border : "transparent"
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: 4
+                            color: "transparent"
+                            border.width: tab.visualFocus ? 2 : 0
+                            border.color: Theme.accent
+                            radius: 3
+                        }
+                    }
+                    contentItem: RowLayout {
+                        spacing: 6
+                        Label {
+                            text: tab.modelData.title
+                            color: tab.current ? Theme.text : Theme.textMuted
+                            font.weight: tab.current ? Font.DemiBold : Font.Normal
+                        }
+                        Rectangle {
+                            visible: tab.badge > 0
+                            radius: height / 2
+                            color: Theme.bad
+                            implicitHeight: 16
+                            implicitWidth: Math.max(16, badgeText.implicitWidth + 8)
+                            Label {
+                                id: badgeText
+                                anchors.centerIn: parent
+                                text: tab.badge
+                                font.pixelSize: 11
+                                font.weight: Font.Bold
+                                color: "#ffffff"
+                            }
+                        }
+                    }
+                }
+            }
+
+            Item { Layout.fillWidth: true }
+
+            // Where phones open the tally page; click to copy.
+            Label {
+                id: urlLabel
+                readonly property string url: root.core.webPort > 0 && root.core.remoteUrls.length > 0
+                                              ? root.core.remoteUrls[0] : ""
+                text: url.length > 0 ? url
+                    : root.core.webPort > 0 ? qsTr("No network") : qsTr("Web port closed")
+                color: url.length > 0 ? Theme.text : Theme.bad
+                elide: Text.ElideRight
+                Layout.maximumWidth: 280
+                HoverHandler {
+                    id: urlHover
+                    cursorShape: urlLabel.url.length > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
+                }
+                TapHandler {
+                    enabled: urlLabel.url.length > 0
+                    onTapped: {
+                        root.desktop.copyToClipboard(urlLabel.url)
+                        toast.show(qsTr("Copied %1").arg(urlLabel.url))
+                    }
+                }
+                ToolTip.visible: urlHover.hovered && urlLabel.url.length > 0
+                ToolTip.delay: 600
+                ToolTip.text: qsTr("Open this on phones and tablets. Click to copy.")
+            }
+        }
+    }
+
+    footer: Rectangle {
+        implicitHeight: 26
+        color: Theme.window
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
+            spacing: 16
+
+            Label {
+                text: root.core.clients.count === 0 ? qsTr("No remotes connected")
+                                                    : qsTr("%n remote(s) connected", "", root.core.clients.count)
+                color: Theme.textMuted
+                font.pixelSize: Theme.fontSmall
+                Layout.fillWidth: true
+            }
+            RowLayout {
+                visible: root.core.sources.count > 0
+                spacing: 6
+                StatusDot {
+                    implicitWidth: 8
+                    implicitHeight: 8
+                    dotColor: root.core.connectedSources === root.core.sources.count ? Theme.ok
+                            : root.core.connectedSources > 0 ? Theme.warn : Theme.bad
+                }
+                Label {
+                    text: qsTr("%1 of %2 switchers connected").arg(root.core.connectedSources).arg(root.core.sources.count)
+                    color: Theme.textMuted
+                    font.pixelSize: Theme.fontSmall
+                }
+            }
+        }
+    }
+
+    ColumnLayout {
         anchors.fill: parent
         spacing: 0
 
-        // ---- Sidebar ----
-        Rectangle {
-            Layout.fillHeight: true
-            Layout.preferredWidth: 210
-            color: Theme.sidebar
-
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 14
-                spacing: 4
-
-                RowLayout {
-                    Layout.bottomMargin: 14
-                    Layout.leftMargin: 6
-                    spacing: 10
-                    Image {
-                        source: "qrc:/icons/adventally.png"
-                        sourceSize: Qt.size(28, 28)
-                        Layout.preferredWidth: 28
-                        Layout.preferredHeight: 28
-                    }
-                    Label {
-                        text: qsTr("AdvenTally")
-                        font.pixelSize: 18
-                        font.weight: Font.DemiBold
-                        color: Theme.text
-                    }
-                }
-
-                Repeater {
-                    model: root.pages
-                    delegate: ItemDelegate {
-                        id: nav
-                        required property var modelData
-                        required property int index
-                        readonly property bool current: root.currentPage === index
-                        readonly property int badge: modelData.key === "comms" ? root.core.unackedTotal
-                                                   : modelData.key === "devices" ? root.core.clients.count : 0
-                        Layout.fillWidth: true
-                        implicitHeight: 38
-                        focusPolicy: Qt.TabFocus
-                        onClicked: root.currentPage = index
-                        Accessible.name: modelData.title
-                        background: Rectangle {
-                            radius: 6
-                            color: nav.current ? Theme.selection
-                                 : nav.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) : "transparent"
-                            border.width: nav.visualFocus ? 2 : 0
-                            border.color: Theme.accent
-                        }
-                        contentItem: RowLayout {
-                            spacing: 8
-                            Label {
-                                text: nav.modelData.title
-                                color: Theme.text
-                                font.weight: nav.current ? Font.DemiBold : Font.Normal
-                                Layout.fillWidth: true
-                            }
-                            Rectangle {
-                                visible: nav.badge > 0
-                                radius: height / 2
-                                color: nav.modelData.key === "comms" ? Theme.bad : Theme.surfaceAlt
-                                implicitHeight: 20
-                                implicitWidth: Math.max(20, badgeText.implicitWidth + 12)
-                                Label {
-                                    id: badgeText
-                                    anchors.centerIn: parent
-                                    text: nav.badge
-                                    font.pixelSize: 12
-                                    color: nav.modelData.key === "comms" ? "#ffffff" : Theme.text
-                                }
-                            }
-                            Label {
-                                text: "Ctrl+" + (nav.index + 1)
-                                visible: nav.hovered
-                                color: Theme.textMuted
-                                font.pixelSize: 11
-                            }
-                        }
-                    }
-                }
-
-                Item { Layout.fillHeight: true }
-
-                // ---- Status at a glance ----
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 6
-                    spacing: 6
-                    RowLayout {
-                        spacing: 8
-                        StatusDot {
-                            dotColor: root.core.sources.count === 0 ? Theme.idle
-                                    : root.core.connectedSources === root.core.sources.count ? Theme.ok
-                                    : root.core.connectedSources > 0 ? Theme.warn : Theme.bad
-                        }
-                        Label {
-                            text: qsTr("%1 of %2 switchers").arg(root.core.connectedSources).arg(root.core.sources.count)
-                            color: Theme.textMuted
-                        }
-                    }
-                    RowLayout {
-                        spacing: 8
-                        StatusDot { dotColor: root.core.clients.count > 0 ? Theme.ok : Theme.idle }
-                        Label {
-                            text: qsTr("%n remote(s)", "", root.core.clients.count)
-                            color: Theme.textMuted
-                        }
-                    }
-                    Label {
-                        text: root.core.webPort > 0 ? qsTr("Port %1").arg(root.core.webPort) : qsTr("Web port closed")
-                        color: root.core.webPort > 0 ? Theme.textMuted : Theme.bad
-                    }
-                    Label {
-                        text: qsTr("v%1").arg(root.appVersion)
-                        color: Theme.textMuted
-                        opacity: 0.7
-                        font.pixelSize: 11
-                    }
+        Repeater {
+            model: [
+                { text: root.core.startError, error: true },
+                { text: root.core.warning, error: false }
+            ]
+            delegate: Rectangle {
+                required property var modelData
+                visible: modelData.text.length > 0
+                Layout.fillWidth: true
+                implicitHeight: bannerText.implicitHeight + 14
+                color: modelData.error ? Theme.bad : Theme.warn
+                Label {
+                    id: bannerText
+                    anchors.fill: parent
+                    anchors.margins: 7
+                    anchors.leftMargin: Theme.pad + 4
+                    text: parent.modelData.text
+                    color: "#ffffff"
+                    wrapMode: Text.WordWrap
+                    textFormat: Text.PlainText
                 }
             }
         }
 
-        // ---- Content ----
-        ColumnLayout {
+        StackLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 0
+            currentIndex: root.currentPage
 
-            Repeater {
-                model: [
-                    { text: root.core.startError, error: true },
-                    { text: root.core.warning, error: false }
-                ]
-                delegate: Rectangle {
-                    required property var modelData
-                    visible: modelData.text.length > 0
-                    Layout.fillWidth: true
-                    implicitHeight: bannerText.implicitHeight + 16
-                    color: modelData.error ? Theme.bad : Theme.warn
-                    Label {
-                        id: bannerText
-                        anchors.fill: parent
-                        anchors.margins: 8
-                        anchors.leftMargin: Theme.pad
-                        text: parent.modelData.text
-                        color: "#ffffff"
-                        wrapMode: Text.WordWrap
-                        textFormat: Text.PlainText
-                    }
-                }
+            LivePage {
+                core: root.core
+                active: root.currentPage === 0
+                onOpenPage: (key) => root.showPage(key)
             }
-
-            StackLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                currentIndex: root.currentPage
-
-                LivePage { core: root.core; active: root.currentPage === 0 }
-                CommsPage { core: root.core; active: root.currentPage === 1 }
-                SourcesPage { core: root.core }
-                StationsPage { core: root.core }
-                DevicesPage { core: root.core; desktop: root.desktop }
-                SettingsPage {
-                    core: root.core
-                    desktop: root.desktop
-                    appVersion: root.appVersion
-                    themeMode: prefs.theme
-                    closeToTray: prefs.closeToTray
-                    onThemeModeChanged: prefs.theme = themeMode
-                    onCloseToTrayChanged: prefs.closeToTray = closeToTray
-                }
+            SourcesPage { core: root.core }
+            StationsPage { core: root.core }
+            DevicesPage { core: root.core; desktop: root.desktop }
+            SettingsPage {
+                core: root.core
+                desktop: root.desktop
+                appVersion: root.appVersion
+                themeMode: prefs.theme
+                closeToTray: prefs.closeToTray
+                onThemeModeChanged: prefs.theme = themeMode
+                onCloseToTrayChanged: prefs.closeToTray = closeToTray
             }
         }
     }
@@ -382,17 +410,17 @@ ApplicationWindow {
             open()
             toastTimer.restart()
         }
-        x: (root.width - width) / 2 + 105
-        y: root.height - height - 24
+        x: (root.width - width) / 2
+        y: root.height - height - 60
         padding: 12
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         background: Rectangle {
             radius: Theme.radius
-            color: Theme.dark ? "#eef0f3" : "#23262d"
+            color: Theme.dark ? "#e6e6e6" : "#2b2b2b"
         }
         contentItem: Label {
             text: toast.message
-            color: Theme.dark ? "#1a1d23" : "#ffffff"
+            color: Theme.dark ? "#1e1e1e" : "#ffffff"
             wrapMode: Text.WordWrap
             width: Math.min(implicitWidth, root.width * 0.6)
         }

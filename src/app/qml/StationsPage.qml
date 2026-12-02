@@ -14,42 +14,40 @@ Page {
     background: Rectangle { color: Theme.window }
     padding: Theme.pad
 
-    ColumnLayout {
+    Panel {
         anchors.fill: parent
-        spacing: Theme.gap
+        title: qsTr("Stations")
+        padding: 0
 
-        PageHeader {
-            Layout.fillWidth: true
-            title: qsTr("Stations")
-            subtitle: qsTr("Remotes pick a station by number. Hidden stations are left off the remotes' tally; stations without comms cannot send or receive messages.")
+        actions: [
             Button {
                 text: qsTr("Add station…")
-                highlighted: true
                 enabled: page.core.stations.count < 99
                 onClicked: dialog.openFor({})
             }
-        }
+        ]
 
         Label {
+            anchors.centerIn: parent
             visible: page.core.stations.count === 0
-            text: qsTr("No stations yet. They are created automatically from the first switcher that connects, or add them here.")
-            color: Theme.textMuted
+            width: parent.width - 40
+            horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            Layout.fillWidth: true
+            text: qsTr("No stations yet. They are created from the first switcher that connects, or add them here.")
+            color: Theme.textMuted
         }
 
         ListView {
             id: list
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            anchors.fill: parent
             clip: true
-            spacing: 6
             model: page.core.stations
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar {}
 
             delegate: Item {
                 id: row
+                required property int index
                 required property string uid
                 required property int number
                 required property string name
@@ -60,69 +58,76 @@ Page {
                 required property bool commsEnabled
                 required property string bindingText
 
-                width: ListView.view.width - 14
-                implicitHeight: 58
+                width: ListView.view.width
+                implicitHeight: 48
 
                 Rectangle {
-                    anchors.fill: parent
-                    radius: Theme.radius
-                    color: Theme.surface
-                    border.color: Theme.border
+                    visible: row.index > 0
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    height: 1
+                    color: Theme.border
                 }
+
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 12
+                    anchors.leftMargin: 10
                     anchors.rightMargin: 12
                     spacing: 12
 
+                    // Number in its tally colour, with the station colour underneath.
                     Rectangle {
-                        implicitWidth: 6
-                        implicitHeight: 34
-                        radius: 3
-                        color: row.color.length > 0 ? row.color : "transparent"
-                        border.color: row.color.length > 0 ? "transparent" : Theme.border
-                    }
-                    Rectangle {
-                        implicitWidth: 40
-                        implicitHeight: 34
-                        radius: 6
+                        implicitWidth: 36
+                        implicitHeight: 30
+                        radius: Theme.radius
                         color: Theme.tallyColor(row.tally)
+                        clip: true
                         Label {
                             anchors.centerIn: parent
                             text: row.number
-                            font.pixelSize: 17
                             font.weight: Font.Bold
-                            color: Theme.tallyTextColor(row.tally)
+                            color: Theme.tallyText
+                        }
+                        Rectangle {
+                            visible: row.color.length > 0
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            height: 4
+                            color: row.color || "transparent"
                         }
                     }
-                    ColumnLayout {
+                    Label {
+                        text: row.name
+                        font.weight: Font.Bold
+                        color: Theme.text
+                        elide: Text.ElideRight
+                        Layout.maximumWidth: 220
+                    }
+                    Label {
+                        text: row.bindingText
+                        color: Theme.textMuted
+                        elide: Text.ElideRight
                         Layout.fillWidth: true
-                        spacing: 1
-                        Label {
-                            text: row.name + (row.customName.length === 0 ? qsTr("  (from switcher)") : "")
-                            font.pixelSize: 15
-                            font.weight: Font.DemiBold
-                            color: Theme.text
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
-                        Label {
-                            text: row.bindingText
-                            color: Theme.textMuted
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
                     }
-                    Switch {
+                    Check {
                         text: qsTr("Tally")
                         checked: row.showOnTally
                         Accessible.name: qsTr("Show station %1 on remotes").arg(row.number)
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 600
+                        ToolTip.text: qsTr("Show this station on the remotes")
                         onToggled: page.core.setStationFlags(row.number, checked, row.commsEnabled)
                     }
-                    Switch {
+                    Check {
                         text: qsTr("Comms")
                         checked: row.commsEnabled
                         Accessible.name: qsTr("Messages for station %1").arg(row.number)
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 600
+                        ToolTip.text: qsTr("This station can send and receive messages")
                         onToggled: page.core.setStationFlags(row.number, row.showOnTally, checked)
                     }
                     Button {
