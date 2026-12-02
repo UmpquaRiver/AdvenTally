@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Stations: the operating positions remotes show. A list on the left; the
-// selected station's settings on the right (number, name, colour, flags and
+// selected station's settings on the right (number, name, color, flags and
 // the switcher inputs it follows).
 import QtQuick
 import QtQuick.Controls
@@ -121,7 +121,7 @@ Page {
 
                     contentItem: RowLayout {
                         spacing: 10
-                        // Number in its tally colour, with the station colour underneath.
+                        // Number in its tally color, with the station color underneath.
                         Rectangle {
                             implicitWidth: 30
                             implicitHeight: 26

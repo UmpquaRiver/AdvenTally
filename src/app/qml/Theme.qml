@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Colours and sizes shared by every screen: a plain, flat look with grey
-// panels and solid tally colours. Light and dark follow the system unless
+// Colors and sizes shared by every screen: a plain, flat look with grey
+// panels and solid tally colors. Light and dark follow the system unless
 // the admin picks one in Settings.
 pragma Singleton
 import QtQuick
@@ -17,7 +17,7 @@ QtObject {
     // ---- Surfaces and text ----
     // Dark follows SeventhSlide's console palette (its src/ui/Style.qml),
     // lifted a step so panels separate from the page, with a brighter blue
-    // and softer status colours. Greys stay neutral (equal R, G and B).
+    // and softer status colors. Greys stay neutral (equal R, G and B).
     readonly property color window: dark ? "#101010" : "#efefef"      // pageBg #0d0d0d
     readonly property color header: dark ? "#1b1b1b" : "#f8f8f8"      // headerBg
     readonly property color panel: dark ? "#171717" : "#e9e9e9"       // panelBg #141414
@@ -48,7 +48,7 @@ QtObject {
     readonly property color tallyUnknown: dark ? "#363636" : "#8a8a8a"
     readonly property color tallyText: "#ffffff"
 
-    /** Accent colours a station can have (admin only). */
+    /** Accent colors a station can have (admin only). */
     readonly property var stationColors: ["#e53935", "#fb8c00", "#fdd835", "#43a047", "#00acc1", "#1e88e5",
                                           "#8e24aa", "#d81b60", "#6d4c41", "#757575"]
 

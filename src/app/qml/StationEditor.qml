@@ -130,7 +130,7 @@ ColumnLayout {
             onTextEdited: editor.dirty = true
         }
 
-        Label { text: qsTr("Colour"); color: Theme.textMuted }
+        Label { text: qsTr("Color"); color: Theme.textMuted }
         Flow {
             Layout.fillWidth: true
             spacing: 6
@@ -143,7 +143,7 @@ ColumnLayout {
                     height: 26
                     focusPolicy: Qt.StrongFocus
                     onClicked: editor.color = modelData
-                    Accessible.name: modelData.length > 0 ? modelData : qsTr("No colour")
+                    Accessible.name: modelData.length > 0 ? modelData : qsTr("No color")
                     background: Rectangle {
                         radius: 13
                         color: swatch.modelData.length > 0 ? swatch.modelData : "transparent"

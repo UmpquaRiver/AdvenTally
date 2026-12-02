@@ -93,7 +93,7 @@ int main(int argc, char *argv[])
     parser.addOption(smokeDelay);
     const QCommandLineOption pageOpt(u"page"_s, u"Open on this screen (live, sources, stations, devices, settings)."_s, u"name"_s);
     parser.addOption(pageOpt);
-    const QCommandLineOption themeOpt(u"theme"_s, u"Colour theme for this run: system, light or dark."_s, u"name"_s);
+    const QCommandLineOption themeOpt(u"theme"_s, u"Color theme for this run: system, light or dark."_s, u"name"_s);
     parser.addOption(themeOpt);
     const QCommandLineOption configOpt(u"config"_s, u"Use this config.json (chat.json goes next to it)."_s, u"file"_s);
     parser.addOption(configOpt);

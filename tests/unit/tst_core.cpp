@@ -81,7 +81,7 @@ private slots:
         m_core->upsertStation(station(3));
         QCOMPARE(failed.size(), 1);
         QCOMPARE(m_core->config().stations.size(), 1);
-        // ...but the same station may change its number, name and colour.
+        // ...but the same station may change its number, name and color.
         Station edited = saved;
         edited.number = 7;
         edited.color = u"red"_s; // not #rrggbb: back to default

@@ -50,7 +50,7 @@ struct AppConfig {
 [[nodiscard]] std::optional<AppConfig> configFromJson(const QJsonObject &json, QString *error = nullptr);
 [[nodiscard]] QJsonObject configToJson(const AppConfig &config);
 
-/** "#RRGGBB" -> "#rrggbb"; anything else -> empty (default colour). */
+/** "#RRGGBB" -> "#rrggbb"; anything else -> empty (default color). */
 [[nodiscard]] QString normalizeColor(const QString &color);
 
 /** A fresh config: one disabled ATEM source, no stations. */

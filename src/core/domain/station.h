@@ -28,7 +28,7 @@ struct Station {
     QString name;
     bool showOnTally = true;  ///< v1 "enabled"
     bool commsEnabled = true; ///< v1 "operated": may send, receive and ack messages
-    /** Admin-only accent colour, "#rrggbb"; empty for the default. */
+    /** Admin-only accent color, "#rrggbb"; empty for the default. */
     QString color;
     QList<Binding> bindings;
 

@@ -59,11 +59,6 @@ Page {
                         enabled: portBox.value !== page.core.webPort
                         onClicked: page.core.setWebPort(portBox.value)
                     }
-                    Label {
-                        text: page.core.webPort > 0 ? qsTr("Serving on port %1").arg(page.core.webPort)
-                                                    : qsTr("Not serving")
-                        color: page.core.webPort > 0 ? Theme.textMuted : Theme.bad
-                    }
                 }
             }
 

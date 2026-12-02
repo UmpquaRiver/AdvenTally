@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// One station on the Live screen: a block in its tally colour. Click it to
+// One station on the Live screen: a block in its tally color. Click it to
 // include it in the next message. Details (remotes, flags) are in the
 // tooltip so the tile itself stays plain.
 import QtQuick
@@ -51,7 +51,7 @@ AbstractButton {
     ToolTip.text: details
 
     background: Item {
-        // Selection ring, outside the coloured block.
+        // Selection ring, outside the colored block.
         Rectangle {
             anchors.fill: parent
             anchors.margins: -3
@@ -87,7 +87,7 @@ AbstractButton {
                     }
                 }
             }
-            // Station accent colour.
+            // Station accent color.
             Rectangle {
                 visible: tile.accent.length > 0
                 anchors.left: parent.left

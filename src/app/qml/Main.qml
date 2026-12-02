@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The admin window: a top bar with the screens, a status bar, and desktop
-// behaviour (tray, remembered window state, keyboard shortcuts).
+// The admin window: a top bar with the screens, and desktop behaviour (tray, remembered window state, keyboard shortcuts).
 import QtCore
 import QtQuick
 import QtQuick.Controls
@@ -291,67 +290,6 @@ ApplicationWindow {
             }
 
             Item { Layout.fillWidth: true }
-
-            // Where phones open the tally page; click to copy.
-            Label {
-                id: urlLabel
-                readonly property string url: root.core.webPort > 0 && root.core.remoteUrls.length > 0
-                                              ? root.core.remoteUrls[0] : ""
-                text: url.length > 0 ? url
-                    : root.core.webPort > 0 ? qsTr("No network") : qsTr("Web port closed")
-                color: url.length > 0 ? Theme.text : Theme.bad
-                elide: Text.ElideRight
-                Layout.maximumWidth: 280
-                HoverHandler {
-                    id: urlHover
-                    cursorShape: urlLabel.url.length > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
-                }
-                TapHandler {
-                    enabled: urlLabel.url.length > 0
-                    onTapped: {
-                        root.desktop.copyToClipboard(urlLabel.url)
-                        toast.show(qsTr("Copied %1").arg(urlLabel.url))
-                    }
-                }
-                ToolTip.visible: urlHover.hovered && urlLabel.url.length > 0
-                ToolTip.delay: 600
-                ToolTip.text: qsTr("Open this on phones and tablets. Click to copy.")
-            }
-        }
-    }
-
-    footer: Rectangle {
-        implicitHeight: 26
-        color: Theme.window
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 14
-            anchors.rightMargin: 14
-            spacing: 16
-
-            Label {
-                text: root.core.clients.count === 0 ? qsTr("No remotes connected")
-                                                    : qsTr("%n remote(s) connected", "", root.core.clients.count)
-                color: Theme.textMuted
-                font.pixelSize: Theme.fontSmall
-                Layout.fillWidth: true
-            }
-            RowLayout {
-                visible: root.core.sources.count > 0
-                spacing: 6
-                StatusDot {
-                    implicitWidth: 8
-                    implicitHeight: 8
-                    dotColor: root.core.connectedSources === root.core.sources.count ? Theme.ok
-                            : root.core.connectedSources > 0 ? Theme.warn : Theme.bad
-                }
-                Label {
-                    text: qsTr("%1 of %2 switchers connected").arg(root.core.connectedSources).arg(root.core.sources.count)
-                    color: Theme.textMuted
-                    font.pixelSize: Theme.fontSmall
-                }
-            }
         }
     }
 
@@ -418,7 +356,7 @@ ApplicationWindow {
             toastTimer.restart()
         }
         x: (root.width - width) / 2
-        y: root.height - height - 60
+        y: root.height - height - 40
         padding: 12
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         background: Rectangle {
