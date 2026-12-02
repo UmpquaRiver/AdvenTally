@@ -15,36 +15,37 @@ QtObject {
                                  || (mode === "system" && Application.styleHints.colorScheme === Qt.ColorScheme.Dark)
 
     // ---- Surfaces and text ----
-    // Dark matches SeventhSlide's console palette (its src/ui/Style.qml), so
-    // the two apps look alike side by side.
-    readonly property color window: dark ? "#0d0d0d" : "#efefef"      // pageBg
+    // Dark follows SeventhSlide's console palette (its src/ui/Style.qml),
+    // lifted a step so panels separate from the page, with a brighter blue
+    // and softer status colours. Greys stay neutral (equal R, G and B).
+    readonly property color window: dark ? "#101010" : "#efefef"      // pageBg #0d0d0d
     readonly property color header: dark ? "#1b1b1b" : "#f8f8f8"      // headerBg
-    readonly property color panel: dark ? "#141414" : "#e9e9e9"       // panelBg
-    readonly property color surface: dark ? "#101010" : "#ffffff"     // fieldFace
-    readonly property color surfaceAlt: dark ? "#232323" : "#f2f2f2"  // tileBg
-    readonly property color border: dark ? "#252525" : "#c6c6c6"      // border
-    readonly property color controlEdge: dark ? "#333333" : "#a6a6a6" // controlEdge
-    readonly property color text: dark ? "#d4d4d4" : "#1e1e1e"        // text
-    readonly property color textMuted: dark ? "#8a8a8a" : "#666666"   // textCaption
-    readonly property color accent: dark ? "#004791" : "#2563c9"      // accent (fills)
+    readonly property color panel: dark ? "#171717" : "#e9e9e9"       // panelBg #141414
+    readonly property color surface: dark ? "#0e0e0e" : "#ffffff"     // fieldFace #101010
+    readonly property color surfaceAlt: dark ? "#242424" : "#f2f2f2"  // tileBg #232323
+    readonly property color border: dark ? "#2a2a2a" : "#c6c6c6"      // border #252525
+    readonly property color controlEdge: dark ? "#3a3a3a" : "#a6a6a6" // controlEdge #333333
+    readonly property color text: dark ? "#d8d8d8" : "#1e1e1e"        // text #d4d4d4
+    readonly property color textMuted: dark ? "#8e8e8e" : "#666666"   // textCaption #8a8a8a
+    readonly property color accent: dark ? "#1d5ba3" : "#2563c9"      // accent #004791 (fills)
     readonly property color accentText: "#ffffff"
     /** Focus rings, the current tab, chosen stations: an accent that shows on dark. */
-    readonly property color focus: dark ? "#3a8ad8" : "#2563c9"       // focusEdge
-    readonly property color selection: dark ? "#093e73" : "#d6e4fa"   // liveRow
+    readonly property color focus: dark ? "#4a92de" : "#2563c9"       // focusEdge #3a8ad8
+    readonly property color selection: dark ? "#173a60" : "#d6e4fa"   // liveRow #093e73
 
     // ---- Status ----
-    readonly property color ok: dark ? "#3f9d5a" : "#22a32e"          // runningDot
-    readonly property color warn: dark ? "#c9a227" : "#c27d0e"        // textWarning
-    readonly property color bad: dark ? "#c07070" : "#cc1f1f"         // textDanger
+    readonly property color ok: dark ? "#47a866" : "#22a32e"          // runningDot #3f9d5a
+    readonly property color warn: dark ? "#d2a93a" : "#c27d0e"        // textWarning #c9a227
+    readonly property color bad: dark ? "#d97474" : "#cc1f1f"         // textDanger #c07070
     /** Behind white text: error banner, unread badge. */
-    readonly property color badFill: dark ? "#a83030" : "#cc1f1f"     // btnBlankOnBot
-    readonly property color idle: dark ? "#666666" : "#a0a0a0"        // textFaint
+    readonly property color badFill: dark ? "#b83636" : "#cc1f1f"     // btnBlankOnBot #a83030
+    readonly property color idle: dark ? "#686868" : "#a0a0a0"        // textFaint #666666
 
     // ---- Tally (same meaning as on the remotes). White text on all of them. ----
     readonly property color program: "#d40f0f"
     readonly property color preview: "#139a1d"
-    readonly property color tallyOff: dark ? "#2a2a2a" : "#3a3a3a"
-    readonly property color tallyUnknown: dark ? "#333333" : "#8a8a8a"
+    readonly property color tallyOff: dark ? "#2c2c2c" : "#3a3a3a"
+    readonly property color tallyUnknown: dark ? "#363636" : "#8a8a8a"
     readonly property color tallyText: "#ffffff"
 
     /** Accent colours a station can have (admin only). */

@@ -64,7 +64,7 @@ ApplicationWindow {
         base: Theme.surface
         alternateBase: Theme.surfaceAlt
         text: Theme.text
-        button: Theme.dark ? "#252525" : Theme.surfaceAlt   // btnNeutralTop
+        button: Theme.dark ? "#272727" : Theme.surfaceAlt   // btnNeutralTop #252525
         buttonText: Theme.text
         brightText: "#ffffff"
         highlight: Theme.accent
@@ -72,8 +72,8 @@ ApplicationWindow {
         placeholderText: Theme.textMuted
         toolTipBase: Theme.dark ? "#1e1e1e" : Theme.surface  // menuBg
         toolTipText: Theme.text
-        light: Theme.dark ? "#2c2c2c" : "#ffffff"
-        midlight: Theme.dark ? "#252525" : "#f4f4f4"
+        light: Theme.dark ? "#303030" : "#ffffff"
+        midlight: Theme.dark ? "#2a2a2a" : "#f4f4f4"
         mid: Theme.controlEdge
         dark: Theme.dark ? "#0c0c0c" : "#a6a6a6"
         shadow: "#000000"
