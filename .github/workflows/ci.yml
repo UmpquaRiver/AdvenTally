@@ -229,7 +229,11 @@ jobs:
       - name: Package
         if: runner.os != 'Linux'
         shell: bash
-        run: cd build/release && cpack
+        # hdiutil on the macOS runners sometimes fails with "Resource busy";
+        # one retry after a pause gets past it.
+        run: |
+          cd build/release
+          cpack || { [ "$RUNNER_OS" = macOS ] && sleep 20 && cpack; }
 
       - name: Smoke test (packaged app, bundled Qt only)
         if: runner.os != 'Linux'
