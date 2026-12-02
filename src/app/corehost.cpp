@@ -325,7 +325,6 @@ QVariantList CoreHost::sourceTypes() const
                 {u"max"_s, p.max},
                 {u"choices"_s, choices},
                 {u"placeholder"_s, p.placeholder},
-                {u"help"_s, p.help},
                 {u"showIfKey"_s, p.showIfKey},
                 {u"showIfValue"_s, p.showIfValue},
             });
@@ -333,7 +332,6 @@ QVariantList CoreHost::sourceTypes() const
         out.append(QVariantMap{
             {u"type"_s, t.type},
             {u"name"_s, t.name},
-            {u"description"_s, t.description},
             {u"params"_s, params},
         });
     }

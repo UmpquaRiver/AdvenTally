@@ -29,7 +29,7 @@ ColumnLayout {
         for (let i = 0; i < types.length; ++i)
             if (types[i].type === t)
                 return types[i]
-        return { type: t, name: t, description: "", params: [] }
+        return { type: t, name: t, params: [] }
     }
     function defaultsFor(info) {
         const out = {}
@@ -149,15 +149,6 @@ ColumnLayout {
             onActivated: editor.type = editor.types[currentIndex].type
         }
 
-        Item { width: 1; height: 1 }
-        Label {
-            text: editor.typeInfo.description
-            visible: text.length > 0
-            color: Theme.textMuted
-            wrapMode: Text.WordWrap
-            Layout.fillWidth: true
-        }
-
         Label { text: qsTr("Name"); color: Theme.textMuted }
         TextField {
             id: nameField
@@ -235,15 +226,6 @@ ColumnLayout {
                     Accessible.name: field.param.label
                 }
                 Item { Layout.fillWidth: true; visible: field.param.kind === "int" || field.param.kind === "port" }
-            }
-            Label {
-                visible: field.param.help.length > 0
-                text: field.param.help
-                color: Theme.textMuted
-                font.pixelSize: 12
-                wrapMode: Text.WordWrap
-                Layout.fillWidth: true
-                Layout.leftMargin: 122
             }
         }
     }

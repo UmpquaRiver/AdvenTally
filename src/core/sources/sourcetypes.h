@@ -30,7 +30,6 @@ struct SourceParam {
     int max = 0;
     QList<Choice> choices; ///< Choice
     QString placeholder;
-    QString help;
     /** Shown only when another setting has a value: {"protocol", "tsl31"}. */
     QString showIfKey;
     QVariant showIfValue;
@@ -40,7 +39,6 @@ struct SourceParam {
 struct SourceTypeInfo {
     QString type;        ///< stored in SourceConfig::type
     QString name;        ///< "Blackmagic ATEM"
-    QString description; ///< one line for the "Add switcher" dialog
     QList<SourceParam> params;
     /** Where it connects or listens, for the Switchers list: "10.0.0.5 · M/E 1". */
     std::function<QString(const QVariantMap &params)> summary;

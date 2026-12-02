@@ -81,9 +81,8 @@ public:
     // ---- Sources ------------------------------------------------------------
     /**
      * Switcher types the admin can add, with the settings each one takes:
-     * [{type, name, description, params: [{key, label, kind, defaultValue,
-     * min, max, choices: [{value, label}], placeholder, help, showIfKey,
-     * showIfValue}]}]. kind: text | host | port | int | password | choice.
+     * [{type, name, params: [{key, label, kind, defaultValue, min, max,
+     * choices: [{value, label}], placeholder, showIfKey, showIfValue}]}]. kind: text | host | port | int | password | choice.
      */
     Q_INVOKABLE QVariantList sourceTypes() const;
     /** Add (no sourceId) or replace a source: {sourceId, type, name, isEnabled, params}. */
