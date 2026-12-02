@@ -39,11 +39,11 @@ Page {
             width: scroller.availableWidth
             spacing: Theme.gap
 
+            // Phones scan this to open the tally page (one code per network address).
             Section {
-                title: qsTr("Web remote")
-                // Phones scan this to open the tally page (one code per network address).
+                title: qsTr("Scan to connect")
+                visible: page.core.webPort > 0 && page.core.remoteUrls.length > 0
                 Flow {
-                    visible: page.core.webPort > 0 && page.core.remoteUrls.length > 0
                     Layout.fillWidth: true
                     spacing: 12
                     Repeater {
@@ -69,6 +69,10 @@ Page {
                         }
                     }
                 }
+            }
+
+            Section {
+                title: qsTr("Web remote")
                 RowLayout {
                     spacing: 10
                     Label { text: qsTr("Port"); color: Theme.text }
