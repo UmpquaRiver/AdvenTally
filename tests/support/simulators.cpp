@@ -210,27 +210,27 @@ int ObsSim::clientCount() const { return int(m_clients.size()); }
 void ObsSim::setScenes(const QStringList &scenes)
 {
     m_model.scenes = scenes;
-    event(u"SceneListChanged"_s, {});
+    emitEvent(u"SceneListChanged"_s, {});
 }
 
 void ObsSim::setItems(const QString &scene, const QList<obs::SceneItem> &items)
 {
     m_model.items.insert(scene, items);
-    event(u"SceneItemListReindexed"_s, {{u"sceneName"_s, scene}});
+    emitEvent(u"SceneItemListReindexed"_s, {{u"sceneName"_s, scene}});
 }
 
 void ObsSim::setProgram(const QString &scene, bool withTransition)
 {
     m_model.program = scene;
-    event(u"SceneTransitionStarted"_s, {{u"transitionName"_s, u"Fade"_s}});
-    event(u"CurrentProgramSceneChanged"_s, {{u"sceneName"_s, scene}});
+    emitEvent(u"SceneTransitionStarted"_s, {{u"transitionName"_s, u"Fade"_s}});
+    emitEvent(u"CurrentProgramSceneChanged"_s, {{u"sceneName"_s, scene}});
     if (!withTransition)
         endTransition();
 }
 
 void ObsSim::endTransition()
 {
-    event(u"SceneTransitionEnded"_s, {{u"transitionName"_s, u"Fade"_s}});
+    emitEvent(u"SceneTransitionEnded"_s, {{u"transitionName"_s, u"Fade"_s}});
 }
 
 void ObsSim::setStudioMode(bool on)
@@ -238,13 +238,13 @@ void ObsSim::setStudioMode(bool on)
     m_studio = on;
     if (on && m_model.preview.isEmpty())
         m_model.preview = m_model.program;
-    event(u"StudioModeStateChanged"_s, {{u"studioModeEnabled"_s, on}});
+    emitEvent(u"StudioModeStateChanged"_s, {{u"studioModeEnabled"_s, on}});
 }
 
 void ObsSim::setPreview(const QString &scene)
 {
     m_model.preview = scene;
-    event(u"CurrentPreviewSceneChanged"_s, {{u"sceneName"_s, scene}});
+    emitEvent(u"CurrentPreviewSceneChanged"_s, {{u"sceneName"_s, scene}});
 }
 
 void ObsSim::setItemEnabled(const QString &scene, int itemId, bool enabled)
@@ -252,7 +252,7 @@ void ObsSim::setItemEnabled(const QString &scene, int itemId, bool enabled)
     for (auto &item : m_model.items[scene])
         if (item.id == itemId)
             item.enabled = enabled;
-    event(u"SceneItemEnableStateChanged"_s,
+    emitEvent(u"SceneItemEnableStateChanged"_s,
           {{u"sceneName"_s, scene}, {u"sceneItemId"_s, itemId}, {u"sceneItemEnabled"_s, enabled}});
 }
 
@@ -271,7 +271,7 @@ void ObsSim::renameScene(const QString &from, const QString &to)
         m_model.program = to;
     if (m_model.preview == from)
         m_model.preview = to;
-    event(u"SceneNameChanged"_s, {{u"oldSceneName"_s, from}, {u"sceneName"_s, to}});
+    emitEvent(u"SceneNameChanged"_s, {{u"oldSceneName"_s, from}, {u"sceneName"_s, to}});
 }
 
 void ObsSim::onConnection()
@@ -300,7 +300,7 @@ void ObsSim::send(QWebSocket *client, int op, const QJsonObject &d)
         QString::fromUtf8(QJsonDocument(QJsonObject{{u"op"_s, op}, {u"d"_s, d}}).toJson(QJsonDocument::Compact)));
 }
 
-void ObsSim::event(const QString &type, const QJsonObject &data)
+void ObsSim::emitEvent(const QString &type, const QJsonObject &data)
 {
     for (QWebSocket *c : std::as_const(m_identified))
         send(c, 5, {{u"eventType"_s, type}, {u"eventIntent"_s, 1}, {u"eventData"_s, data}});

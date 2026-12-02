@@ -102,7 +102,7 @@ private:
     void onConnection();
     void onMessage(QWebSocket *client, const QString &text);
     void send(QWebSocket *client, int op, const QJsonObject &d);
-    void event(const QString &type, const QJsonObject &data);
+    void emitEvent(const QString &type, const QJsonObject &data);
     [[nodiscard]] QJsonObject respond(const QString &type, const QJsonObject &data, bool &ok);
 
     std::unique_ptr<QWebSocketServer> m_server;
