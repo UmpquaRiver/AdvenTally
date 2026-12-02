@@ -104,6 +104,12 @@ elseif(ADVENTALLY_LINUX_PACKAGE)
 %global __brp_check_rpaths %{nil}
 %global __arch_install_post %{nil}
 ]=])
+    # CPack marks files installed outside the prefix as %config; these are
+    # not configuration, so list them as plain files.
+    set(CPACK_RPM_USER_FILELIST
+        "%attr(0755,root,root) /usr/bin/adventally"
+        "%attr(0644,root,root) /usr/share/applications/org.adventally.AdvenTally.desktop"
+        "%attr(0644,root,root) /usr/share/icons/hicolor/512x512/apps/org.adventally.AdvenTally.png")
     set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
         /opt /usr/share/applications /usr/share/icons /usr/share/icons/hicolor
         /usr/share/icons/hicolor/512x512 /usr/share/icons/hicolor/512x512/apps)
