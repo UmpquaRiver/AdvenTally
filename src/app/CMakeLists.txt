@@ -28,12 +28,13 @@ qt_add_qml_module(adventally_ui
         qml/StationTile.qml
         qml/LivePage.qml
         qml/SourcesPage.qml
-        qml/SourceDialog.qml
+        qml/SourceEditor.qml
         qml/StationsPage.qml
-        qml/StationDialog.qml
+        qml/StationEditor.qml
         qml/DevicesPage.qml
         qml/SettingsPage.qml
         qml/Panel.qml
+        qml/ListRow.qml
         qml/Check.qml
         qml/Radio.qml
         qml/StatusDot.qml

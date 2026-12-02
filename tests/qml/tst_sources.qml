@@ -24,13 +24,14 @@ Item {
         }
 
         function test_addDisableRemove() {
-            const dialog = findChild(page, "sourceDialog")
-            dialog.openFor({})
+            const dialog = findChild(page, "sourceEditor")
+            page.startAdding()
             dialog.type = "sim"
             findChild(dialog, "nameField").text = "Second sim"
-            dialog.editorFor("inputs").value = 3
-            dialog.accept()
+            dialog.setValue("inputs", 3)
+            page.save()
             tryCompare(testCore.sources, "count", 2)
+            tryCompare(page, "selectedId", "sim-2") // the new switcher is selected
             const added = testCore.sources.at(1)
             compare(added.sourceId, "sim-2")
             compare(added.name, "Second sim")
@@ -56,14 +57,14 @@ Item {
         }
 
         function test_atemAddressIsChecked() {
-            const dialog = findChild(page, "sourceDialog")
-            dialog.openFor({})
+            const dialog = findChild(page, "sourceEditor")
+            page.startAdding()
             dialog.type = "atem"
             dialog.editorFor("host").text = "10.0.0.5; rm -rf"
             verify(!dialog.hostValid)
             dialog.editorFor("host").text = "10.1.10.12"
             verify(dialog.hostValid)
-            dialog.reject()
+            page.select(testCore.sources.at(0).sourceId)
         }
 
         function test_everyTypeIsOffered() {
@@ -72,8 +73,8 @@ Item {
         }
 
         function test_fieldsFollowTheSchema() {
-            const dialog = findChild(page, "sourceDialog")
-            dialog.openFor({})
+            const dialog = findChild(page, "sourceEditor")
+            page.startAdding()
             dialog.type = "tsl"
             compare(findChild(dialog, "typeBox").currentText, "TSL UMD listener")
             // TSL 5.0 by default: lamp choice shown, v3.1 tally bits hidden.
@@ -87,9 +88,9 @@ Item {
             verify(programField.parent.parent.visible)
             verify(!dialog.editorFor("lamp").parent.parent.visible)
 
-            dialog.editorFor("port").value = 39100
+            dialog.setValue("port", 39100)
             findChild(dialog, "nameField").text = "Router"
-            dialog.accept()
+            page.save()
             tryVerify(() => testCore.sources.get("tsl-1") !== undefined && testCore.sources.get("tsl-1").sourceId === "tsl-1")
             const row = testCore.sources.get("tsl-1")
             compare(row.params.protocol, "tsl31")
@@ -98,11 +99,16 @@ Item {
             compare(row.summary, "TSL 3.1 · UDP 39100")
             tryVerify(() => testCore.sources.get("tsl-1").status === "connecting", 5000)
 
-            // Editing keeps the settings.
-            dialog.openFor(testCore.sources.get("tsl-1"))
+            // Selecting it shows the saved settings, unchanged.
+            tryCompare(page, "selectedId", "tsl-1")
             compare(dialog.values.port, 39100)
             compare(dialog.editorFor("port").value, 39100)
-            dialog.reject()
+            verify(!dialog.dirty)
+            dialog.setValue("port", 39101)
+            verify(dialog.dirty)
+            dialog.revert()
+            compare(dialog.values.port, 39100)
+            verify(!dialog.dirty)
             testCore.removeSource("tsl-1")
             tryCompare(testCore.sources, "count", 1)
         }

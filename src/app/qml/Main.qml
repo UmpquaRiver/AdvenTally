@@ -78,6 +78,13 @@ ApplicationWindow {
         dark: Theme.dark ? "#0c0c0c" : "#a6a6a6"
         shadow: "#000000"
         link: Theme.focus
+        // Disabled controls fade, so it is clear what cannot be clicked.
+        disabled {
+            buttonText: Theme.idle
+            windowText: Theme.idle
+            text: Theme.idle
+            highlight: Theme.controlEdge
+        }
     }
 
     Settings {
