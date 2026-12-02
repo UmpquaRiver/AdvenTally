@@ -49,6 +49,28 @@ Sent when the operator changes the view. It is used for presence in the admin's 
 
 The remote has unlocked audio playback. The server already accepts it; Phase 4 uses it for the "no listener" warnings.
 
+## Implemented (2.0 Phase 2)
+
+### `station.assign` (server → client)
+
+```jsonc
+{ "v": 2, "type": "station.assign", "stationNumber": 3 }   // or null for all cameras
+```
+
+The admin points this remote at a station. The remote switches its view and saves the choice, as if the operator had picked it. It then confirms with a `station` message. If the station is not shown on tally, the remote falls back to all cameras.
+
+### `kicked` (server → client)
+
+```jsonc
+{ "v": 2, "type": "kicked" }
+```
+
+Sent just before the admin closes this remote's connection. The remote does **not** reconnect by itself. It shows *Disconnected by the admin. Tap to reconnect.* and waits for a tap. A v1 remote gets no message and reconnects as usual.
+
+### Round-trip time
+
+The admin shows each remote's round-trip time. It is measured with the existing WebSocket ping frames, and the remote needs no extra messages.
+
 ## Also new in 2.0 (visible to v1 remotes)
 
 - **The `unknown` tally state.** It is sent when the switcher behind a station is not connected. The new remote shows a striped **NO TALLY**. An old v1 remote shows it as OFF.

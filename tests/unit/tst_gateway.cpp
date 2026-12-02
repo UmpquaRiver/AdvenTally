@@ -154,6 +154,70 @@ private slots:
         QTRY_COMPARE(m_gw->clients().size(), 1);
     }
 
+    void adminAssignsAndKicks()
+    {
+        Remote v1(m_port);
+        Remote v2(m_port);
+        QTRY_COMPARE(v2.messages.size(), 2);
+        QTRY_COMPARE(v1.messages.size(), 2);
+        v2.send({{"v"_L1, 2}, {"type"_L1, u"hello"_s}, {"clientId"_L1, u"phone"_s}});
+        auto idOf = [this](bool v2Client) {
+            for (const auto &c : m_gw->clients())
+                if (c.v2 == v2Client)
+                    return c.connectionId;
+            return 0;
+        };
+        QTRY_VERIFY(idOf(true) != 0);
+        const int v1Id = idOf(false);
+        const int v2Id = idOf(true);
+
+        QVERIFY(!m_gw->assignStation(v1Id, 2)); // v1 remotes cannot be assigned
+        QVERIFY(m_gw->assignStation(v2Id, 4));
+        QTRY_COMPARE(v2.count(u"station.assign"_s), 1);
+        QVERIFY(m_gw->assignStation(v2Id, std::nullopt));
+        QTRY_COMPARE(v2.count(u"station.assign"_s), 2);
+        QVERIFY(v2.messages.last().value("stationNumber"_L1).isNull());
+
+        QSignalSpy closed(&v2.ws, &QWebSocket::disconnected);
+        QVERIFY(m_gw->disconnectClient(v2Id));
+        QCOMPARE(m_gw->clients().size(), 1); // gone at once
+        QVERIFY(closed.wait(5000));
+        QCOMPARE(v2.count(u"kicked"_s), 1);
+        QVERIFY(!m_gw->disconnectClient(v2Id));
+
+        QSignalSpy v1Closed(&v1.ws, &QWebSocket::disconnected);
+        QVERIFY(m_gw->disconnectClient(v1Id));
+        QVERIFY(v1Closed.wait(5000));
+        QCOMPARE(v1.count(u"kicked"_s), 0);
+        QVERIFY(m_gw->clients().isEmpty());
+    }
+
+    void reportsRoundTripTime()
+    {
+        Remote r(m_port);
+        QTRY_COMPARE(r.messages.size(), 2);
+        QCOMPARE(m_gw->clients().value(0).rttMs, -1);
+        QTRY_VERIFY_WITH_TIMEOUT(m_gw->clients().value(0).rttMs >= 0, Gateway::kPingMs + 3000);
+    }
+
+    void movesToAnotherPortKeepingRemotes()
+    {
+        Remote r(m_port);
+        QTRY_COMPARE(r.messages.size(), 2);
+        QVERIFY(m_gw->listen(QHostAddress::LocalHost, 0));
+        const quint16 newPort = m_gw->port();
+        QVERIFY(newPort != m_port);
+
+        // The old connection survives and still gets broadcasts.
+        m_gw->setChat(QJsonArray{QJsonObject{{"id"_L1, 9}}});
+        QTRY_COMPARE(r.count(u"chat"_s), 1);
+        // New remotes use the new port.
+        m_port = newPort;
+        Remote late(newPort);
+        QTRY_COMPARE(late.messages.size(), 2);
+        QCOMPARE(httpStatus(u"/"_s), 200);
+    }
+
     void rateLimited()
     {
         QSignalSpy chat(m_gw.get(), &Gateway::operatorChat);

@@ -61,6 +61,30 @@ test.describe('with a switcher', () => {
     expect(entry.operatorCamera).toBe(3)
   })
 
+  test('the admin assigns a station, then disconnects the remote until tapped', async ({ page }) => {
+    await page.goto(t.httpUrl + '/')
+    await expect(tile(page, 'Camera 1')).toHaveClass(/program/)
+    const clientId = await page.evaluate(() => localStorage.getItem('adventallyClientId'))
+    expect(clientId).toBeTruthy()
+
+    t.admin.assignStation(clientId, 2)
+    await expect(page.locator('#view')).toHaveValue('2')
+    await expect(page.locator('#sState')).toHaveText('LIVE')
+    t.admin.assignStation(clientId, null)
+    await expect(page.locator('#view')).toHaveValue('all')
+
+    t.admin.kick(clientId)
+    await expect(page.locator('body')).toHaveClass(/kicked/)
+    await expect(page.locator('#offline')).toHaveText(/Disconnected by the admin/)
+    await page.waitForTimeout(2500) // it must not reconnect by itself
+    await expect(page.locator('body')).toHaveClass(/kicked/)
+
+    await page.locator('#offline').click()
+    await expect(page.locator('body')).not.toHaveClass(/kicked/)
+    await expect(page.locator('#offline')).toBeHidden()
+    await expect(tile(page, 'Camera 1')).toHaveClass(/program/)
+  })
+
   test('switcher lost: NO TALLY instead of stale colours, then recovery', async ({ page }) => {
     test.setTimeout(45_000)
     await page.goto(t.httpUrl + '/')

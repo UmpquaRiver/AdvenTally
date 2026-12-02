@@ -3,8 +3,11 @@
  * Loaded before tally.js, which calls these hooks:
  *   AdvV2.onOpen(ws)        socket opened: say hello
  *   AdvV2.onMessage(msg)    returns true if the message was a v2 message
- *   AdvV2.onClose()         socket closed
+ *   AdvV2.onClose(reconnect) socket closed; returns 'hold' when the remote
+ *                           must not reconnect by itself (kicked by the admin)
  *   AdvV2.setStation(sel)   the operator picked a view ("all" or a number)
+ * and tally.js sets:
+ *   AdvV2.onAssign(sel)     the admin assigned a view ("all" or a number)
  *
  * Safety: a tally light that keeps showing red after the server is gone is
  * the worst failure a tally system can have. Once the server has proven it
@@ -44,6 +47,7 @@
   let lastHb = 0
   let serverHasHb = false
   let station = stationNumber(localStorage.getItem('tallyView'))
+  let kicked = false
 
   function send (obj) {
     if (ws && ws.readyState === 1) ws.send(JSON.stringify({ v: 2, ...obj }))
@@ -75,11 +79,32 @@
       setNoSignal(false)
       if (msg.v !== 2) return false
       if (msg.type === 'hb') serverHasHb = true
+      else if (msg.type === 'station.assign') {
+        const n = stationNumber(msg.stationNumber)
+        window.AdvV2.onAssign?.(n == null ? 'all' : String(n))
+      } else if (msg.type === 'kicked') kicked = true
       return true
     },
-    onClose () {
+    onClose (reconnect) {
       ws = null
-      setNoSignal(true)
+      if (!kicked) {
+        setNoSignal(true)
+        return undefined
+      }
+      // Disconnected by the admin: wait for the operator, then reconnect.
+      kicked = false
+      serverHasHb = false
+      setNoSignal(false)
+      const banner = document.getElementById('offline')
+      const previous = banner.textContent
+      banner.textContent = 'Disconnected by the admin. Tap to reconnect.'
+      document.body.classList.add('kicked')
+      document.addEventListener('click', () => {
+        document.body.classList.remove('kicked')
+        banner.textContent = previous
+        reconnect()
+      }, { once: true })
+      return 'hold'
     },
     setStation (sel) {
       station = stationNumber(sel)

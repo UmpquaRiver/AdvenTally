@@ -102,6 +102,7 @@ private slots:
         AppConfig cfg = migrateV1(parse(kV1));
         cfg.webPort = 9090;
         cfg.stationByNumber(2)->name = u"Jib"_s;
+        cfg.stationByNumber(2)->color = u"#ff8800"_s;
         const auto back = configFromJson(configToJson(cfg));
         QVERIFY(back);
         QCOMPARE(*back, cfg);
@@ -123,6 +124,10 @@ private slots:
         QCOMPARE(cfg->sources.size(), 1);
         QCOMPARE(cfg->stations.size(), 2);
         QVERIFY(cfg->stationByNumber(7)->bindings.isEmpty());
+
+        QCOMPARE(normalizeColor(u" #FF8800 "_s), u"#ff8800"_s);
+        QVERIFY(normalizeColor(u"#ff88"_s).isEmpty());
+        QVERIFY(normalizeColor(u"orange"_s).isEmpty());
     }
 
     void storeCreatesDefaultWhenMissing()

@@ -205,6 +205,9 @@ class CoreAdmin {
   }
 
   disconnectMixer () { this._cmd({ cmd: 'disconnectSources' }) }
+  /** v2 remotes, by clientId. @param {number|null} station */
+  assignStation (clientId, station) { this._cmd({ cmd: 'assignStation', clientId, station }) }
+  kick (clientId) { this._cmd({ cmd: 'kick', clientId }) }
   async close () { try { this.child.stdin.end() } catch { /* ignore */ } }
 }
 

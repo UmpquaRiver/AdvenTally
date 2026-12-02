@@ -74,6 +74,9 @@
     /* 2.0: heartbeat lost or socket closed: grey out stale tally. */
     body.no-signal #single, body.no-signal #grid { filter: grayscale(1) brightness(0.45); }
     body.no-signal #offline { display: block !important; font-size: 4vw; padding: 1.5vh; background: #a00000; }
+    /* Disconnected by the admin: stay off until the operator taps. */
+    body.kicked #single, body.kicked #grid { filter: grayscale(1) brightness(0.3); }
+    body.kicked #offline { display: block !important; font-size: 4vw; padding: 3vh 1.5vh; background: #333; cursor: pointer; }
 
     #single .camname {
       color: #fff;

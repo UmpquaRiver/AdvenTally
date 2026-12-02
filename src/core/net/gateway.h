@@ -29,6 +29,7 @@ struct ClientInfo {
     QString clientId;                  ///< v2: persistent per-device id
     std::optional<int> stationNumber;  ///< v2: which station the remote shows
     bool audioReady = false;           ///< v2: audio unlocked and playing
+    int rttMs = -1;                    ///< last WebSocket ping round trip; -1 unknown
 
     friend bool operator==(const ClientInfo &, const ClientInfo &) = default;
 };
@@ -56,7 +57,12 @@ public:
     explicit Gateway(QObject *parent = nullptr);
     ~Gateway() override;
 
-    /** @return false (and sets *error) if the port cannot be opened. */
+    /**
+     * Open the web port. May be called again to move to another port: the
+     * new port opens first, connected remotes stay connected, and on
+     * failure the old port keeps serving.
+     * @return false (and sets *error) if the port cannot be opened.
+     */
     bool listen(const QHostAddress &address, quint16 port, QString *error = nullptr);
     [[nodiscard]] quint16 port() const;
 
@@ -72,6 +78,11 @@ public:
     void broadcastToV2(const QJsonObject &message);
 
     [[nodiscard]] QList<ClientInfo> clients() const;
+
+    /** Ask a v2 remote to show a station (nullopt: all cameras). @return false if not a v2 client. */
+    bool assignStation(int connectionId, std::optional<int> station);
+    /** Close a remote's connection. v2 remotes wait for the operator before reconnecting. */
+    bool disconnectClient(int connectionId);
 
 signals:
     void operatorChat(int station, const QString &text);

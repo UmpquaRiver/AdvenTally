@@ -138,6 +138,7 @@ bool Core::start(QString *error)
 CoreSnapshot Core::snapshot() const
 {
     CoreSnapshot snap;
+    snap.config = m_config;
     snap.tally = computeTally(m_config, m_sources->states());
     for (const auto &src : m_config.sources)
         snap.sources.append(m_sources->states().value(src.id));
@@ -270,13 +271,120 @@ void Core::updateStationFlags(const QList<StationFlags> &flags)
     setStations(stations);
 }
 
+void Core::upsertStation(const Station &station)
+{
+    if (station.number < kMinStationNumber || station.number > kMaxStationNumber) {
+        emit commandFailed(tr("Station numbers run from %1 to %2.").arg(kMinStationNumber).arg(kMaxStationNumber));
+        return;
+    }
+    const Station *clash = m_config.stationByNumber(station.number);
+    if (clash && (station.id.isNull() || clash->id != station.id)) {
+        emit commandFailed(tr("Station %1 already exists.").arg(station.number));
+        return;
+    }
+    Station st = station;
+    st.name = st.name.trimmed();
+    st.color = normalizeColor(st.color);
+    QList<Station> stations = m_config.stations;
+    auto it = st.id.isNull() ? stations.end()
+                             : std::find_if(stations.begin(), stations.end(),
+                                            [&](const Station &s) { return s.id == st.id; });
+    if (it == stations.end()) {
+        if (st.id.isNull())
+            st.id = QUuid::createUuid();
+        stations.append(st);
+    } else {
+        *it = st;
+    }
+    setStations(stations);
+}
+
+void Core::removeStation(const QUuid &id)
+{
+    QList<Station> stations = m_config.stations;
+    stations.removeIf([&](const Station &s) { return s.id == id; });
+    setStations(stations);
+}
+
 void Core::setSources(const QList<SourceConfig> &sources)
 {
     if (sources == m_config.sources)
         return;
+    QSet<QString> ids;
+    for (const auto &s : sources)
+        ids.insert(s.id);
+    // Forget what belonged to removed sources.
+    for (auto &st : m_config.stations)
+        st.bindings.removeIf([&](const Binding &b) { return !ids.contains(b.sourceId); });
+    for (auto it = m_config.lastKnownInputs.begin(); it != m_config.lastKnownInputs.end();)
+        it = ids.contains(it.key()) ? std::next(it) : m_config.lastKnownInputs.erase(it);
     m_config.sources = sources;
     m_sources->setSources(sources);
     configChanged();
+}
+
+void Core::upsertSource(SourceConfig source)
+{
+    source.name = source.name.trimmed();
+    if (source.type.isEmpty()) {
+        emit commandFailed(tr("A switcher needs a type."));
+        return;
+    }
+    QList<SourceConfig> sources = m_config.sources;
+    auto it = std::find_if(sources.begin(), sources.end(), [&](const SourceConfig &s) { return s.id == source.id; });
+    if (source.id.isEmpty() || it == sources.end()) {
+        int n = 1;
+        while (m_config.sourceById(u"%1-%2"_s.arg(source.type).arg(n)))
+            ++n;
+        if (source.id.isEmpty())
+            source.id = u"%1-%2"_s.arg(source.type).arg(n);
+        if (source.name.isEmpty())
+            source.name = source.id;
+        sources.append(source);
+    } else {
+        if (source.name.isEmpty())
+            source.name = it->name;
+        *it = source;
+    }
+    setSources(sources);
+}
+
+void Core::removeSource(const QString &id)
+{
+    QList<SourceConfig> sources = m_config.sources;
+    sources.removeIf([&](const SourceConfig &s) { return s.id == id; });
+    setSources(sources);
+}
+
+void Core::setWebPort(quint16 port)
+{
+    if (port == 0) {
+        emit commandFailed(tr("Choose a port from 1 to 65535."));
+        return;
+    }
+    if (port == m_gateway->port() && port == m_config.webPort)
+        return;
+    if (port != m_gateway->port()) {
+        QString error;
+        if (!m_gateway->listen(m_options.listenAddress, port, &error)) {
+            emit commandFailed(error);
+            return;
+        }
+        qCInfo(lcCore) << "web remote now on port" << port;
+    }
+    m_config.webPort = port;
+    configChanged();
+}
+
+void Core::assignClientStation(int connectionId, std::optional<int> station)
+{
+    if (!m_gateway->assignStation(connectionId, station))
+        emit commandFailed(tr("That remote is too old to be assigned a station. Reload it in the browser."));
+}
+
+void Core::disconnectClient(int connectionId)
+{
+    m_gateway->disconnectClient(connectionId);
 }
 
 void Core::stopSources()

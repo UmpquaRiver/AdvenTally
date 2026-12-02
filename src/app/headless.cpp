@@ -66,6 +66,23 @@ void handleCommand(Core &core, const QByteArray &line)
         core.updateStationFlags(flags);
     } else if (name == "disconnectSources"_L1) {
         core.stopSources();
+    } else if (name == "assignStation"_L1 || name == "kick"_L1) {
+        // Remotes are addressed by their v2 clientId (stable across reconnects).
+        const QString clientId = cmd.value("clientId"_L1).toString();
+        std::optional<int> connection;
+        for (const auto &c : core.snapshot().clients)
+            if (c.clientId == clientId)
+                connection = c.connectionId;
+        if (!connection) {
+            std::fprintf(stderr, "test-mode: no client \"%s\"\n", qPrintable(clientId));
+            return;
+        }
+        if (name == "kick"_L1) {
+            core.disconnectClient(*connection);
+        } else {
+            const QJsonValue station = cmd.value("station"_L1);
+            core.assignClientStation(*connection, station.isDouble() ? std::optional<int>(station.toInt()) : std::nullopt);
+        }
     } else {
         std::fprintf(stderr, "test-mode: unknown command \"%s\"\n", qPrintable(name));
     }

@@ -23,6 +23,7 @@ adventally_add_test(tst_tallyengine)
 adventally_add_test(tst_messageservice)
 adventally_add_test(tst_gateway)
 adventally_add_test(tst_sourcemanager)
+adventally_add_test(tst_core)
 set_tests_properties(tst_sourcemanager PROPERTIES TIMEOUT 60)
 
 # Integration test against the Node ATEM simulator (skipped if Node is missing).

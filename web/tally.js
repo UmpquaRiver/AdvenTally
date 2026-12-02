@@ -64,7 +64,7 @@
     }
     ws.onclose = () => {
       $('offline').style.display = 'block'
-      window.AdvV2?.onClose()
+      if (window.AdvV2?.onClose(connect) === 'hold') return
       setTimeout(connect, 1500)
     }
     ws.onerror = () => { try { ws.close() } catch { /* ignore */ } }
@@ -97,12 +97,17 @@
     sel.value = selection
   }
 
-  $('view').onchange = (e) => {
-    selection = e.target.value
+  function selectView (value) {
+    selection = value
+    renderViewSelector() // falls back to 'all' for a station not shown
     localStorage.setItem('tallyView', selection)
     window.AdvV2?.setStation(selection)
     render()
   }
+
+  $('view').onchange = (e) => selectView(e.target.value)
+  // v2: the admin can point this remote at a station.
+  if (window.AdvV2) window.AdvV2.onAssign = (value) => selectView(value)
 
   /* ---------------- Chat helpers ---------------- */
   function operatorCamera () {

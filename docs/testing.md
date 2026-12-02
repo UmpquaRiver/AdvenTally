@@ -39,6 +39,8 @@ In test mode the core:
 | `{"cmd":"clearChat"}` | clear chat |
 | `{"cmd":"setStations","stations":[{"number":2,"showOnTally":true,"commsEnabled":true}]}` | set station flags |
 | `{"cmd":"disconnectSources"}` | disconnect all mixers |
+| `{"cmd":"assignStation","clientId":"…","station":3\|null}` | ask a v2 remote to show a station (`null`: all cameras) |
+| `{"cmd":"kick","clientId":"…"}` | disconnect a remote (a v2 remote waits for a tap before reconnecting) |
 
 When stdin closes, the core exits cleanly.
 

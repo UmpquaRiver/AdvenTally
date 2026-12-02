@@ -107,9 +107,8 @@ struct Gateway::Client {
 };
 
 Gateway::Gateway(QObject *parent)
-    : QObject(parent), m_server(std::make_unique<WebServer>()), m_heartbeat(this), m_ping(this)
+    : QObject(parent), m_heartbeat(this), m_ping(this)
 {
-    connect(m_server.get(), &QAbstractHttpServer::newWebSocketConnection, this, &Gateway::onNewWebSocket);
     m_heartbeat.setInterval(kHeartbeatMs);
     connect(&m_heartbeat, &QTimer::timeout, this, &Gateway::onHeartbeat);
     m_heartbeat.start();
@@ -129,24 +128,29 @@ Gateway::~Gateway()
 
 bool Gateway::listen(const QHostAddress &address, quint16 port, QString *error)
 {
-    auto *tcp = new QTcpServer(m_server.get());
+    auto server = std::make_unique<WebServer>();
+    auto *tcp = new QTcpServer(server.get());
     if (!tcp->listen(address, port)) {
         if (error)
             *error = u"Cannot listen on %1:%2: %3"_s.arg(address.toString()).arg(port).arg(tcp->errorString());
-        delete tcp;
         return false;
     }
-    if (!m_server->bind(tcp)) {
+    if (!server->bind(tcp)) {
         if (error)
             *error = u"Cannot start the web server on port %1"_s.arg(port);
-        delete tcp;
         return false;
     }
+    connect(server.get(), &QAbstractHttpServer::newWebSocketConnection, this, &Gateway::onNewWebSocket);
+    // Accepted sockets are reparented to the gateway, so replacing the
+    // server keeps existing remotes connected.
+    m_server = std::move(server);
     return true;
 }
 
 quint16 Gateway::port() const
 {
+    if (!m_server)
+        return 0;
     const auto ports = m_server->serverPorts();
     return ports.isEmpty() ? 0 : ports.first();
 }
@@ -245,10 +249,16 @@ void Gateway::onNewWebSocket()
             if (it != m_clients.end())
                 onText(*it->second, text);
         });
-        connect(socket, &QWebSocket::pong, this, [this, id] {
+        connect(socket, &QWebSocket::pong, this, [this, id](quint64 elapsedMs) {
             const auto it = m_clients.find(id);
-            if (it != m_clients.end())
-                it->second->lastSeen.restart();
+            if (it == m_clients.end())
+                return;
+            it->second->lastSeen.restart();
+            const int rtt = static_cast<int>(std::min<quint64>(elapsedMs, 60'000));
+            if (rtt != it->second->info.rttMs) {
+                it->second->info.rttMs = rtt;
+                emit clientsChanged();
+            }
         });
         // Queued: a failed write can emit disconnected() synchronously, and
         // dropping the client mid-broadcast would invalidate the iteration.
@@ -261,6 +271,40 @@ void Gateway::onNewWebSocket()
         sendTo(c, m_tally);
         emit clientsChanged();
     }
+}
+
+bool Gateway::assignStation(int connectionId, std::optional<int> station)
+{
+    const auto it = m_clients.find(connectionId);
+    if (it == m_clients.end() || !it->second->info.v2)
+        return false;
+    sendTo(*it->second, compact(QJsonObject{
+        {"v"_L1, 2}, {"type"_L1, u"station.assign"_s},
+        {"stationNumber"_L1, station ? QJsonValue(*station) : QJsonValue(QJsonValue::Null)}}));
+    return true;
+}
+
+bool Gateway::disconnectClient(int connectionId)
+{
+    const auto it = m_clients.find(connectionId);
+    if (it == m_clients.end())
+        return false;
+    // A v2 remote is told first, so it waits for the operator instead of
+    // reconnecting. Forget the client now, but let the messages and the
+    // close frame go out before the socket dies.
+    if (it->second->info.v2)
+        sendTo(*it->second, compact(QJsonObject{{"v"_L1, 2}, {"type"_L1, u"kicked"_s}}));
+    QWebSocket *socket = it->second->socket;
+    m_clients.erase(it);
+    socket->disconnect(this);
+    connect(socket, &QWebSocket::disconnected, socket, &QObject::deleteLater);
+    QTimer::singleShot(3000, socket, [socket] {
+        socket->abort();
+        socket->deleteLater();
+    });
+    socket->close(QWebSocketProtocol::CloseCodeNormal, u"Disconnected by the admin"_s);
+    emit clientsChanged();
+    return true;
 }
 
 void Gateway::drop(int connectionId)

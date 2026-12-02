@@ -50,6 +50,34 @@ describe('protocol v2', { skip: isLegacy && 'v2 is new in 2.0' }, () => {
     assert.equal(c.closed, undefined)
   })
 
+  it('the admin can assign a station to a v2 remote', async () => {
+    const c = await t.client()
+    await c.waitFor('tally')
+    c.send({ v: 2, type: 'hello', clientId: 'assign-me', stationNumber: null })
+    await c.waitFor('hb')
+    await sleep(100) // let the core register the hello
+    t.admin.assignStation('assign-me', 2)
+    const m = await c.waitFor('station.assign')
+    assert.equal(m.v, 2)
+    assert.equal(m.stationNumber, 2)
+    t.admin.assignStation('assign-me', null)
+    const back = await c.waitFor('station.assign', (x) => x.stationNumber === null, { since: c.messages.indexOf(m) + 1 })
+    assert.equal(back.stationNumber, null)
+  })
+
+  it('a kicked v2 remote is told before the socket closes', async () => {
+    const c = await t.client()
+    await c.waitFor('tally')
+    c.send({ v: 2, type: 'hello', clientId: 'kick-me' })
+    await c.waitFor('hb')
+    await sleep(100)
+    t.admin.kick('kick-me')
+    await c.waitFor('kicked')
+    const deadline = Date.now() + 4000
+    while (!c.closed && Date.now() < deadline) await sleep(50)
+    assert.equal(c.closed, true)
+  })
+
   it('with no switcher, stations bound to it show "unknown", never "off"', async () => {
     const c = await t.client()
     const m = await c.waitFor('tally')

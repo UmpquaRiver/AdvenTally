@@ -20,6 +20,7 @@ class SourceManager;
 
 /** Everything the admin UI shows, as one immutable value (safe across threads). */
 struct CoreSnapshot {
+    AppConfig config;           ///< as saved: stations, sources, bindings, port
     TallyView tally;
     QList<SourceState> sources;
     QList<ChatMessage> chat;
@@ -77,7 +78,22 @@ public:
     };
     void updateStationFlags(const QList<StationFlags> &flags);
 
+    /** Add (id not found) or replace (same id) one station. Fails on a duplicate number. */
+    void upsertStation(const adv::Station &station);
+    void removeStation(const QUuid &id);
+
     Q_INVOKABLE void setSources(const QList<adv::SourceConfig> &sources);
+    /** Add (empty or unknown id: a new "<type>-N" id) or replace one source. */
+    void upsertSource(adv::SourceConfig source);
+    /** Remove a source and every binding to it. */
+    void removeSource(const QString &id);
+
+    /** Change the web remote port now; connected remotes stay on the old port until they reconnect. */
+    void setWebPort(quint16 port);
+
+    /** Ask a v2 remote to show a station (nullopt: all cameras). */
+    void assignClientStation(int connectionId, std::optional<int> station);
+    void disconnectClient(int connectionId);
     /** Stop all sources now (stations show Unknown); config unchanged. */
     Q_INVOKABLE void stopSources();
     Q_INVOKABLE void restartSources();
@@ -85,6 +101,8 @@ public:
 signals:
     /** Coalesced: at most one per event-loop pass. */
     void snapshotChanged(const adv::CoreSnapshot &snapshot);
+    /** A command was refused (shown to the admin). */
+    void commandFailed(const QString &message);
 
 private:
     void onSourceChanged(const QString &id);
