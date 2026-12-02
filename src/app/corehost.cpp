@@ -1,16 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "corehost.h"
 
-#include "logsink.h"
 #include "sources/sourcetypes.h"
-#include "version.h"
 
-#include <QFile>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QSaveFile>
 #include <QSet>
-#include <QSysInfo>
 #include <QVariantMap>
 
 using namespace Qt::StringLiterals;
@@ -398,56 +391,3 @@ void CoreHost::setWebPort(int port)
     onCore([core = m_core, port = static_cast<quint16>(port)] { core->setWebPort(port); });
 }
 
-QString CoreHost::diagnosticsFileName() const
-{
-    return u"adventally-diagnostics-%1.json"_s.arg(QDateTime::currentDateTime().toString(u"yyyyMMdd-HHmmss"_s));
-}
-
-bool CoreHost::exportDiagnostics(const QUrl &file)
-{
-    const CoreSnapshot &snap = m_snapshot;
-    QJsonArray sources;
-    for (const auto &s : snap.sources) {
-        QJsonArray inputs;
-        for (const auto &in : s.inputs)
-            inputs.append(QJsonObject{{"key"_L1, in.key}, {"name"_L1, in.longName}});
-        sources.append(QJsonObject{{"id"_L1, s.config.id}, {"status"_L1, statusName(s.status)},
-                                   {"detail"_L1, s.detail}, {"inputs"_L1, inputs}});
-    }
-    QJsonArray clients;
-    for (const auto &c : snap.clients)
-        clients.append(QJsonObject{{"address"_L1, c.address}, {"v2"_L1, c.v2},
-                                   {"station"_L1, c.stationNumber ? QJsonValue(*c.stationNumber) : QJsonValue()},
-                                   {"audioReady"_L1, c.audioReady}, {"rttMs"_L1, c.rttMs},
-                                   {"connectedAt"_L1, c.connectedAt.toString(Qt::ISODate)}});
-    QJsonArray tally;
-    for (const auto &s : snap.tally.stations)
-        tally.append(QJsonObject{{"number"_L1, s.number}, {"name"_L1, s.name},
-                                 {"state"_L1, QString(toWireName(s.state))}});
-
-    const QJsonObject doc{
-        {"generatedAt"_L1, QDateTime::currentDateTime().toString(Qt::ISODate)},
-        {"app"_L1, QJsonObject{{"version"_L1, QString(kVersion)}, {"qt"_L1, QString::fromLatin1(qVersion())}}},
-        {"system"_L1, QJsonObject{{"os"_L1, QSysInfo::prettyProductName()},
-                                  {"kernel"_L1, QSysInfo::kernelType() + u' ' + QSysInfo::kernelVersion()},
-                                  {"cpu"_L1, QSysInfo::currentCpuArchitecture()}}},
-        {"webPort"_L1, snap.webPort},
-        {"remoteUrls"_L1, QJsonArray::fromStringList(snap.remoteUrls)},
-        {"warning"_L1, snap.warning},
-        {"startError"_L1, m_startError},
-        {"config"_L1, configToJson(snap.config)},
-        {"sources"_L1, sources},
-        {"tally"_L1, tally},
-        {"clients"_L1, clients},
-        {"chatMessages"_L1, snap.chat.size()},
-        {"log"_L1, QJsonArray::fromStringList(LogSink::recentLines())},
-    };
-
-    QSaveFile out(file.isLocalFile() ? file.toLocalFile() : file.toString());
-    if (!out.open(QIODevice::WriteOnly) || out.write(QJsonDocument(doc).toJson()) < 0 || !out.commit()) {
-        emit notice(tr("Could not save diagnostics: %1").arg(out.errorString()));
-        return false;
-    }
-    emit notice(tr("Diagnostics saved to %1").arg(out.fileName()));
-    return true;
-}

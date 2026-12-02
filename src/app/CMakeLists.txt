@@ -16,8 +16,6 @@ qt_add_qml_module(adventally_ui
         desktop.cpp
         logsink.h
         logsink.cpp
-        permissionprobe.h
-        permissionprobe.cpp
         qrimageprovider.h
         qrimageprovider.cpp
         rowmodel.h

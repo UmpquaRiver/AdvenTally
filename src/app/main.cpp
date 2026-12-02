@@ -118,7 +118,7 @@ int main(int argc, char *argv[])
     if (const uint p = parser.value(portOpt).toUInt(); p > 0 && p < 65536)
         options.port = static_cast<quint16>(p);
 
-    Desktop desktop(dataDir);
+    Desktop desktop;
     if (!smoke && !desktop.claimSingleInstance(Desktop::instanceKey(options.configPath))) {
         std::puts("AdvenTally is already running; showing its window.");
         return 0;

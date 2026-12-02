@@ -7,7 +7,6 @@
 #include <QObject>
 #include <QQmlEngine>
 #include <QThread>
-#include <QUrl>
 #include <QVariantList>
 
 /**
@@ -97,10 +96,6 @@ public:
     Q_INVOKABLE void assignStation(int connectionId, int station);
     Q_INVOKABLE void disconnectClient(int connectionId);
     Q_INVOKABLE void setWebPort(int port);
-
-    /** Write a diagnostics bundle (JSON: versions, config, state, recent log). */
-    Q_INVOKABLE bool exportDiagnostics(const QUrl &file);
-    Q_INVOKABLE QString diagnosticsFileName() const;
 
 signals:
     void changed();

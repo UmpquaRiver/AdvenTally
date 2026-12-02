@@ -116,6 +116,8 @@ CI then signs the DMG with this certificate. Without the secrets, CI falls back 
 
 ### Test
 
+The **Check permissions** button this test used was removed from Settings once the spike was done; to repeat it, build an older commit (before the Settings clean-up on the `ui-overhaul` branch).
+
 1. Install the DMG from CI build **N**. Open it via *System Settings → Privacy & Security → Open Anyway*.
 2. Click **Check permissions** and allow both the **Microphone** and **Local Network** prompts.
 3. Install the DMG from a later build **N+1** (any newer commit), replacing the app.

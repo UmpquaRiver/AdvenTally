@@ -171,8 +171,7 @@ Page {
         Panel {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            title: page.adding ? qsTr("New station")
-                 : list.currentItem ? list.currentItem.number + " · " + list.currentItem.name : ""
+            title: qsTr("Configuration")
             padding: 0
 
             Label {

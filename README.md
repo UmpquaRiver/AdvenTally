@@ -81,7 +81,7 @@ See [`docs/testing.md`](docs/testing.md).
 | **Switchers** (Ctrl+2) | Add, edit, enable and remove tally sources: ATEM, vMix, OBS, TSL, simulator. |
 | **Stations** (Ctrl+3) | Number, name, colour, tally and comms flags, and which switcher inputs each station follows. |
 | **Devices** (Ctrl+4) | Connected remotes: assign a station, disconnect, round-trip time. QR codes for phones. |
-| **Settings** (Ctrl+5) | Web port, light or dark theme, tray behaviour, logs, diagnostics export. |
+| **Settings** (Ctrl+5) | Web port, light or dark theme, tray behaviour. |
 
 Closing the window keeps AdvenTally running in the tray (menu bar on macOS). Quit from the tray menu or with Ctrl+Q. Starting the app again brings the running window to the front. The log is kept in the `logs/` folder next to `config.json`.
 

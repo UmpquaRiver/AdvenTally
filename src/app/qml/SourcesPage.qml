@@ -141,8 +141,7 @@ Page {
         Panel {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            title: page.adding ? qsTr("New switcher")
-                 : list.currentItem ? list.currentItem.name : ""
+            title: qsTr("Configuration")
             padding: 0
 
             actions: [
