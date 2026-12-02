@@ -41,12 +41,21 @@ ctest --preset debug
 ./build/debug/src/app/AdvenTally          # Windows: AdvenTally.exe, macOS: AdvenTally.app
 ```
 
-To build a self-contained package (it bundles the Qt runtime):
+A local build is just the program: run `build/<preset>/src/app/AdvenTally` (it uses the Qt you built with).
+
+Packages bundle the Qt runtime and are normally built by CI:
 
 ```bash
 cmake --preset release && cmake --build --preset release
-cd build/release && cpack                  # installer + .zip (Windows) · .dmg (macOS) · .tar.gz (Linux)
-packaging/linux/make-appimage.sh build/release   # Linux AppImage
+cd build/release && cpack                  # Windows: installer + .zip · macOS: .dmg
+```
+
+Linux packages are built by CI for the **two newest Ubuntu LTS releases (.deb)** and the **two newest Fedora releases (.rpm)**. `packaging/linux/latest-releases.py` looks these up (Launchpad and Bodhi) on every run, and a weekly run picks up new releases without a push. Each package is built in a container of its release and then installed in a clean one. The app and its Qt go to `/opt/adventally`, with `adventally` in `/usr/bin` and a menu entry. To build one yourself on Ubuntu or Fedora:
+
+```bash
+sudo packaging/linux/install-build-deps.sh
+cmake --preset release -DADVENTALLY_LINUX_PACKAGE=ON -DADVENTALLY_PACKAGE_DISTRO=ubuntu-24.04
+cmake --build --preset release && (cd build/release && cpack)
 ```
 
 Other presets:
@@ -105,11 +114,11 @@ Builds come from CI (the *Artifacts* of a run). They are not signed by Microsoft
 
 - **Windows:** run `AdvenTally-<version>-windows-x64.exe`. If SmartScreen warns, click **More info → Run anyway**. The installer adds a Windows Defender Firewall rule for AdvenTally, so phones can connect, and the uninstaller removes it. The `.zip` has the same app without an installer; it adds no firewall rule, so Windows asks the first time AdvenTally opens its port.
 - **macOS 14+:** open the `.dmg` and drag AdvenTally to Applications. The first launch is blocked: open **System Settings → Privacy & Security**, click **Open Anyway**, and confirm. (Control-click → Open no longer works on macOS 15.) Or run `xattr -dr com.apple.quarantine /Applications/AdvenTally.app` once. When macOS asks to find devices on the local network, click **Allow**: the switcher and phones need it.
-- **Linux:** `chmod +x AdvenTally-<version>-linux-x86_64.AppImage` and run it. The `.tar.gz` has the same files. On GNOME, the tray icon needs the *AppIndicator* extension; without a tray, closing the window quits. If a firewall is active, open the web port (default 8080): `sudo ufw allow 8080/tcp`, or `sudo firewall-cmd --permanent --add-port=8080/tcp && sudo firewall-cmd --reload`.
+- **Linux:** pick the package for your release, then `sudo apt install ./AdvenTally-<version>-ubuntu-24.04-amd64.deb` (Ubuntu) or `sudo dnf install ./AdvenTally-<version>-fedora-45-x86_64.rpm` (Fedora). Start *AdvenTally* from the app menu, or run `adventally`. On GNOME, the tray icon needs the *AppIndicator* extension; without a tray, closing the window quits. Fedora's firewall is on by default, so open the web port (default 8080) for phones: `sudo firewall-cmd --permanent --add-port=8080/tcp && sudo firewall-cmd --reload`. On Ubuntu, if you enabled ufw: `sudo ufw allow 8080/tcp`.
 
 ## Supported platforms (2.0)
 
-- **Desktop:** Windows 11, macOS 14+ (universal), Ubuntu 24.04+ or an equivalent Linux distro.
+- **Desktop:** Windows 11, macOS 14+ (universal), the two newest Ubuntu LTS releases, the two newest Fedora releases (x86-64).
 - **Tally remotes:** iOS/iPadOS 17+ Safari, current Android Chrome, and any current desktop browser.
 
 ## License

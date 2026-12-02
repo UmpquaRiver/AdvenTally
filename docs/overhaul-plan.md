@@ -21,6 +21,7 @@
 | 6 | **Remotes must keep the screen on to hear audio** | Matches normal tally use, where the wake lock is already requested. The remote shows "Keep this screen on to hear the controller" when audio is enabled, and the operator guide repeats it. No background-audio work is needed. |
 | 7 | **No paid Apple signing** | macOS builds are **ad-hoc signed and not notarized**. Users approve the app once in *System Settings → Privacy & Security → Open Anyway*. Details in 7.2. |
 | 8 | **Modern OS baselines** | **Windows 11, macOS 14 Sonoma, Ubuntu 24.04 LTS** (or another distro of the same generation). This enables full C++20 on every compiler, the newest Qt LTS, and less legacy platform code. Details in 7.1. |
+| 9 | **Linux ships as .deb and .rpm, not AppImage** | Built in CI for the two newest Ubuntu LTS and two newest Fedora releases, found automatically each run. Qt 6.8 is bundled under `/opt/adventally` (Ubuntu 24.04's own Qt is 6.4); everything else comes from the distro. |
 
 ---
 
@@ -282,7 +283,7 @@ phone:  recvonly RTCPeerConnection ─► <audio autoplay playsinline> (browser 
 |---|---|---|
 | **Windows** | Windows 11 (x64) | Windows 10 is out of support. Win 11 always has WebView-free modern WASAPI, the current MSVC runtime and current firewall APIs. |
 | **macOS** | macOS 14 Sonoma (Apple Silicon + Intel, universal binary) | Current Xcode/AppleClang with full C++20 support; matches the newest Qt LTS support matrix; one Gatekeeper behavior to document (7.2). |
-| **Linux** | Ubuntu 24.04 LTS, Fedora 40+, Debian 13 or equivalent (x64; arm64 best-effort) | GCC 13 and full C++20 support; PipeWire everywhere; a glibc baseline for AppImage. |
+| **Linux** | The two newest Ubuntu LTS releases and the two newest Fedora releases (x64), looked up automatically by CI | GCC 13+ and full C++20 support; PipeWire everywhere. One package per release, built on that release, so each links against the libraries it actually ships. |
 | **Web remote** | iOS/iPadOS 17+ Safari, current Android Chrome, current desktop Chrome/Firefox/Safari/Edge | Mature receive-only WebRTC and Wake Lock support. |
 
 **What this buys in development:**
@@ -304,7 +305,7 @@ phone:  recvonly RTCPeerConnection ─► <audio autoplay playsinline> (browser 
 | **Global PTT hotkey** | `RegisterHotKey` | Carbon `RegisterEventHotKey` (no Accessibility permission needed) | X11: `XGrabKey`. **Wayland:** XDG GlobalShortcuts portal where the desktop supports it; otherwise in-app hotkeys only (documented limitation). |
 | **Tray icon** | QSystemTrayIcon | menu-bar extra | QSystemTrayIcon (GNOME needs the AppIndicator extension; document it) |
 | **Config/data paths** | `QStandardPaths::AppConfigLocation` everywhere | same | same |
-| **Package** | `windeployqt` → MSI/NSIS installer. Optionally signed via SignPath's free open-source program; otherwise users click *More info → Run anyway* in SmartScreen. | `macdeployqt` → **ad-hoc signed, not notarized** `.dmg` (see 7.2) | AppImage + Flatpak (Flathub) |
+| **Package** | `windeployqt` → MSI/NSIS installer. Optionally signed via SignPath's free open-source program; otherwise users click *More info → Run anyway* in SmartScreen. | `macdeployqt` → **ad-hoc signed, not notarized** `.dmg` (see 7.2) | `.deb` (Ubuntu LTS) and `.rpm` (Fedora), Qt bundled in `/opt/adventally`, dependencies on system libraries generated from the binaries (decision: no AppImage) |
 
 **Rule:** no `#ifdef` outside a small `platform/` folder (hotkeys, firewall helper, permissions). Everything else is portable Qt/C++.
 
@@ -383,7 +384,7 @@ adventally/
 │                    + heartbeat.js, audio.js   (admin.html/admin.js deleted)
 ├─ tests/          unit/ adapters/ contract/ e2e/ audio/ fuzz/ fixtures/
 ├─ tools/          atem-sim/  pcap-to-fixture/  loadgen/
-├─ packaging/      windows/ macos/ linux/ (AppImage, flatpak manifest)
+├─ packaging/      windows/ macos/ linux/ (release lookup, build dependencies, desktop entry)
 ├─ legacy/         v1 Node/Electron app (reference until removal)
 └─ docs/           architecture.md  protocol-v1.md  protocol-v2.md  operator-guide.md
 ```

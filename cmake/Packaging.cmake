@@ -2,8 +2,10 @@
 # src/app/CMakeLists.txt registers (windeployqt / macdeployqt / Linux deploy).
 #   Windows : NSIS installer (adds the firewall rule) + ZIP
 #   macOS   : DMG (DragNDrop)
-#   Linux   : TGZ; the AppImage is built from the same install tree by
-#             packaging/linux/make-appimage.sh
+#   Linux   : DEB or RPM (ADVENTALLY_LINUX_PACKAGE=ON), built in CI for the
+#             newest Ubuntu LTS and Fedora releases
+#             (packaging/linux/latest-releases.py). Qt is bundled under
+#             /opt/adventally because older LTS releases ship an older Qt.
 set(CPACK_PACKAGE_NAME "AdvenTally")
 set(CPACK_PACKAGE_VENDOR "AdvenTally contributors")
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
@@ -47,9 +49,61 @@ elseif(APPLE)
     # Sign after the Qt deploy step and before the DMG is built.
     set(CPACK_PRE_BUILD_SCRIPTS "${CMAKE_SOURCE_DIR}/packaging/macos/sign.cmake")
     # DragNDrop adds the "drag to Applications" symlink itself.
-else()
-    set(CPACK_GENERATOR "TGZ")
-    set(CPACK_SYSTEM_NAME "linux-${CMAKE_SYSTEM_PROCESSOR}")
+elseif(ADVENTALLY_LINUX_PACKAGE)
+    find_program(_dpkg_deb dpkg-deb)
+    find_program(_rpmbuild rpmbuild)
+    if(_dpkg_deb)
+        set(CPACK_GENERATOR "DEB")
+    elseif(_rpmbuild)
+        set(CPACK_GENERATOR "RPM")
+    else()
+        message(WARNING "Neither dpkg-deb nor rpmbuild found: cpack has no Linux package to build")
+    endif()
+    set(_distro "${ADVENTALLY_PACKAGE_DISTRO}")
+    if(NOT _distro)
+        set(_distro "linux")
+    endif()
+    set(CPACK_PACKAGING_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
+    set(CPACK_PACKAGE_CONTACT "https://github.com/UmpquaRiver/AdvenTally/issues")
+    set(CPACK_PACKAGE_DESCRIPTION
+        "Phones and tablets act as tally lights in the browser, driven by ATEM, vMix, OBS or TSL sources, with operator messaging. Includes its own copy of Qt in /opt/adventally.")
+
+    # Debian / Ubuntu
+    set(CPACK_DEBIAN_PACKAGE_NAME "adventally")
+    string(REPLACE "-" "" _deb_suffix "${_distro}") # ubuntu-24.04 -> ubuntu24.04
+    set(CPACK_DEBIAN_PACKAGE_RELEASE "1~${_deb_suffix}")
+    set(CPACK_DEBIAN_FILE_NAME "AdvenTally-${PROJECT_VERSION}-${_distro}-amd64.deb")
+    set(CPACK_DEBIAN_PACKAGE_SECTION "video")
+    set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "${PROJECT_HOMEPAGE_URL}")
+    # System libraries (X11/Wayland, GL, fonts, ...) become Depends; the
+    # bundled Qt libraries are found next to the app.
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS
+        "${CMAKE_BINARY_DIR}/_CPack_Packages/Linux/DEB/AdvenTally-${PROJECT_VERSION}-Linux${CMAKE_INSTALL_PREFIX}/lib")
+
+    # Fedora
+    set(CPACK_RPM_PACKAGE_NAME "adventally")
+    set(CPACK_RPM_PACKAGE_RELEASE "1")
+    set(CPACK_RPM_PACKAGE_RELEASE_DIST ON)
+    set(CPACK_RPM_FILE_NAME "AdvenTally-${PROJECT_VERSION}-${_distro}-x86_64.rpm")
+    set(CPACK_RPM_PACKAGE_LICENSE "GPL-3.0-or-later")
+    set(CPACK_RPM_PACKAGE_URL "${PROJECT_HOMEPAGE_URL}")
+    set(CPACK_RPM_PACKAGE_AUTOREQ ON)
+    set(CPACK_RPM_PACKAGE_AUTOPROV OFF)
+    # Requires come from the ELF files, minus the libraries we bundle. No
+    # build-id links or debuginfo: those would clash with system packages.
+    # $ORIGIN-relative RPATHs are how the bundle finds its Qt.
+    set(CPACK_RPM_SPEC_MORE_DEFINE [=[
+%global __requires_exclude ^lib(Qt6|icu)
+%global __provides_exclude_from ^/opt/adventally/
+%global _build_id_links none
+%global debug_package %{nil}
+%global __brp_check_rpaths %{nil}
+%global __arch_install_post %{nil}
+]=])
+    set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
+        /opt /usr/share/applications /usr/share/icons /usr/share/icons/hicolor
+        /usr/share/icons/hicolor/512x512 /usr/share/icons/hicolor/512x512/apps)
 endif()
 
 include(CPack)

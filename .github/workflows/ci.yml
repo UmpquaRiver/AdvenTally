@@ -5,6 +5,10 @@ on:
     branches: [main, "phase-*"]
   pull_request:
   workflow_dispatch:
+  # Weekly, so a newly released Ubuntu LTS or Fedora gets packaged (and any
+  # build problem on it shows up) without waiting for a push.
+  schedule:
+    - cron: "17 6 * * 1"
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -87,7 +91,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            desktop-file-utils libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-0 \
+            libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-0 \
             libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libwayland-dev \
             libfontconfig1-dev libvulkan-dev
 
@@ -221,31 +225,19 @@ jobs:
           rm -f "$RUNNER_TEMP/cert.p12"
           echo "MACOS_SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
 
+      # Linux packages are built per distro by the linux-package job.
       - name: Package
+        if: runner.os != 'Linux'
         shell: bash
-        run: |
-          set -euo pipefail
-          (cd build/release && cpack)
-          if [ "$RUNNER_OS" = Linux ]; then
-            packaging/linux/make-appimage.sh build/release
-          fi
+        run: cd build/release && cpack
 
       - name: Smoke test (packaged app, bundled Qt only)
+        if: runner.os != 'Linux'
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p pkgtest && cd pkgtest
           case "$RUNNER_OS" in
-            Linux)
-              tar xzf ../build/release/AdvenTally-*.tar.gz
-              # Prove the bundle does not depend on the CI's Qt install.
-              # The Settings screen loads the most QML modules (dialogs, QtCore).
-              for page in live settings; do
-                env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 QT_QPA_PLATFORM=offscreen \
-                  ./AdvenTally-*/bin/AdvenTally --smoke-test --page "$page"
-                env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 QT_QPA_PLATFORM=offscreen APPIMAGE_EXTRACT_AND_RUN=1 \
-                  ../build/release/AdvenTally-*.AppImage --smoke-test --page "$page"
-              done ;;
             Windows)
               unzip -q ../build/release/AdvenTally-*.zip
               for page in live settings; do
@@ -283,15 +275,127 @@ jobs:
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
-          name: AdvenTally-${{ matrix.qt_host }}
+          name: ${{ runner.os == 'Linux' && 'screenshots-linux' || format('AdvenTally-{0}', matrix.qt_host) }}
           path: |
-            build/release/AdvenTally-*.tar.gz
             build/release/AdvenTally-*.zip
             build/release/AdvenTally-*.dmg
             build/release/AdvenTally-*.exe
-            build/release/AdvenTally-*.AppImage
             screenshot-*.png
           if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # Linux packages: .deb for the two newest Ubuntu LTS releases and .rpm for
+  # the two newest Fedora releases, looked up on every run. Each is built in
+  # a container of that release, then installed into a clean container of
+  # the same release and started.
+  # ---------------------------------------------------------------------------
+  linux-targets:
+    name: Linux package targets
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.lookup.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: lookup
+        run: python3 -I packaging/linux/latest-releases.py --count 2 --github-output
+
+  linux-package:
+    name: Package (${{ matrix.tag }})
+    needs: linux-targets
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.linux-targets.outputs.matrix) }}
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      # git first, so checkout makes a real clone.
+      - name: Build dependencies
+        run: |
+          if command -v apt-get >/dev/null; then apt-get update && apt-get install -y git; else dnf install -y git; fi
+      - uses: actions/checkout@v4
+      - name: Build and runtime libraries
+        run: packaging/linux/install-build-deps.sh
+
+      - name: Cache Qt
+        id: qt-cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/Qt
+          key: qt-${{ env.QT_VERSION }}-linux_gcc_64-${{ env.QT_MODULES }}
+      - name: Install Qt ${{ env.QT_VERSION }}
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        run: |
+          python3 -m venv /tmp/aqt
+          /tmp/aqt/bin/pip install --quiet aqtinstall
+          /tmp/aqt/bin/aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 -m $QT_MODULES -O /opt/Qt
+
+      # Warnings are errors in the main build; here a newer distro compiler
+      # adding a warning should not stop the package.
+      - name: Configure
+        run: >
+          cmake --preset release
+          -DCMAKE_PREFIX_PATH=/opt/Qt/${{ env.QT_VERSION }}/gcc_64
+          -DADVENTALLY_LINUX_PACKAGE=ON -DADVENTALLY_PACKAGE_DISTRO=${{ matrix.tag }}
+          -DADVENTALLY_WARNINGS_AS_ERRORS=OFF
+      - name: Build
+        run: cmake --build --preset release
+      - name: Tests
+        run: ctest --preset release
+      - name: Package
+        run: cd build/release && cpack -G ${{ matrix.format == 'deb' && 'DEB' || 'RPM' }}
+      - name: Show package
+        run: |
+          cd build/release
+          if [ "${{ matrix.format }}" = deb ]; then dpkg-deb -I AdvenTally-*.deb; else rpm -qip --requires AdvenTally-*.rpm; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AdvenTally-${{ matrix.tag }}
+          path: build/release/AdvenTally-*.${{ matrix.format }}
+          if-no-files-found: error
+
+  linux-package-test:
+    name: Install test (${{ matrix.tag }})
+    needs: [linux-targets, linux-package]
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.linux-targets.outputs.matrix) }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: AdvenTally-${{ matrix.tag }}
+      # A clean system: the package manager must pull in every library the
+      # package needs. Fonts only so the offscreen renderer has some.
+      - name: Install
+        run: |
+          set -eu
+          if [ "${{ matrix.format }}" = deb ]; then
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y ./AdvenTally-*.deb fonts-dejavu-core
+          else
+            dnf install -y ./AdvenTally-*.rpm dejavu-sans-fonts
+          fi
+      - name: Run the installed app
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set -eu
+          command -v adventally
+          adventally --version
+          for page in live sources settings; do adventally --smoke-test --page "$page"; done
+          test -f /usr/share/applications/org.adventally.AdvenTally.desktop
+          test -f /usr/share/icons/hicolor/512x512/apps/org.adventally.AdvenTally.png
+      - name: Uninstall leaves nothing behind
+        run: |
+          set -eu
+          if [ "${{ matrix.format }}" = deb ]; then apt-get remove -y adventally; else dnf remove -y adventally; fi
+          test ! -e /opt/adventally/bin/AdvenTally
+          test ! -e /usr/bin/adventally
 
   # ---------------------------------------------------------------------------
   # libFuzzer on the protocol parsers (TSL, vMix, ATEM), one minute each.

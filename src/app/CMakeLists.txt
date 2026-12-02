@@ -127,6 +127,17 @@ qt_generate_deploy_qml_app_script(
     NO_TRANSLATIONS
 )
 install(SCRIPT ${adventally_deploy_script})
+if(UNIX AND NOT APPLE)
+    # Qt's deploy step bundles libdrm, but it belongs to the system's graphics
+    # stack: a bundled copy can be older than the system's Mesa needs. (Not
+    # via POST_EXCLUDE_REGEXES: that replaces Qt's list of system libraries.)
+    install(CODE [[
+        file(GLOB _drm "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/lib/libdrm.so*")
+        if(_drm)
+            file(REMOVE ${_drm})
+        endif()
+    ]])
+endif()
 
 # The deploy step bundles the QML modules found by Qt's import scan of this
 # directory. That scan belongs to the executable, which has no QML files of
@@ -141,9 +152,20 @@ endfunction()
 cmake_language(DEFER CALL _adventally_rescan_on_qml_change ${_ui_qml})
 
 if(UNIX AND NOT APPLE)
+    if(ADVENTALLY_LINUX_PACKAGE)
+        # .deb / .rpm: the app and its bundled Qt live in /opt/adventally
+        # (CMAKE_INSTALL_PREFIX); the launcher, menu entry and icon go where
+        # the desktop finds them.
+        file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/adventally.sh" CONTENT
+             "#!/bin/sh\nexec \"${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}/AdvenTally\" \"$@\"\n")
+        install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/adventally.sh" DESTINATION /usr/bin RENAME adventally)
+        set(_share /usr/share)
+    else()
+        set(_share ${CMAKE_INSTALL_DATADIR})
+    endif()
     install(FILES "${CMAKE_SOURCE_DIR}/packaging/linux/org.adventally.AdvenTally.desktop"
-            DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+            DESTINATION ${_share}/applications)
     install(FILES "${CMAKE_SOURCE_DIR}/packaging/linux/adventally.png"
-            DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps
+            DESTINATION ${_share}/icons/hicolor/512x512/apps
             RENAME org.adventally.AdvenTally.png)
 endif()

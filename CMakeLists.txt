@@ -15,6 +15,14 @@ option(ADVENTALLY_BUILD_TESTS "Build unit tests" ON)
 option(ADVENTALLY_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ON)
 option(ADVENTALLY_SANITIZE "Build with AddressSanitizer + UBSan (GCC/Clang)" OFF)
 option(ADVENTALLY_FUZZ "Build the parser fuzz targets as libFuzzer binaries (Clang)" OFF)
+# Linux .deb/.rpm layout: everything under /opt/adventally, plus a launcher
+# in /usr/bin and the desktop entry and icon in /usr/share. CI sets this;
+# local builds just run build/<preset>/src/app/AdvenTally.
+option(ADVENTALLY_LINUX_PACKAGE "Install for a Linux .deb/.rpm (/opt/adventally)" OFF)
+set(ADVENTALLY_PACKAGE_DISTRO "" CACHE STRING "Distro tag in Linux package names, e.g. ubuntu-24.04 or fedora-45")
+if(ADVENTALLY_LINUX_PACKAGE AND CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+    set(CMAKE_INSTALL_PREFIX "/opt/adventally" CACHE PATH "Install prefix" FORCE)
+endif()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CompilerWarnings)
