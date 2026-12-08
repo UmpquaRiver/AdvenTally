@@ -38,7 +38,6 @@ ApplicationWindow {
         requestActivate()
     }
     function saveWindowState() {
-        windowState.maximized = visibility === Window.Maximized
         if (visibility === Window.Windowed) {
             windowState.x = x
             windowState.y = y
@@ -48,10 +47,13 @@ ApplicationWindow {
         windowState.page = pages[currentPage].key
     }
 
-    width: 1180
-    height: 760
+    // A desktop utility that sits beside other apps: it never grows past this.
+    width: 1040
+    height: 640
     minimumWidth: 860
     minimumHeight: 560
+    maximumWidth: 1040
+    maximumHeight: 640
     title: qsTr("AdvenTally")
     color: Theme.window
 
@@ -90,9 +92,8 @@ ApplicationWindow {
         category: "window"
         property int x: -1
         property int y: -1
-        property int width: 1180
-        property int height: 760
-        property bool maximized: false
+        property int width: 1040
+        property int height: 640
         property string page: "live"
     }
     Settings {
@@ -117,8 +118,8 @@ ApplicationWindow {
 
     Component.onCompleted: {
         // Restore the last size and position, if it is still on a screen.
-        width = Math.max(minimumWidth, windowState.width)
-        height = Math.max(minimumHeight, windowState.height)
+        width = Math.min(maximumWidth, Math.max(minimumWidth, windowState.width))
+        height = Math.min(maximumHeight, Math.max(minimumHeight, windowState.height))
         if (windowState.x >= 0 && windowState.y >= 0) {
             for (let i = 0; i < Qt.application.screens.length; ++i) {
                 const s = Qt.application.screens[i]
@@ -131,10 +132,7 @@ ApplicationWindow {
             }
         }
         showPage(initialPage.length > 0 ? initialPage : windowState.page)
-        if (windowState.maximized && !smokeTest)
-            showMaximized()
-        else
-            show()
+        show()
     }
 
     onClosing: function (close) {
