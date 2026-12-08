@@ -495,6 +495,10 @@ void Gateway::handle(Client &client, const QJsonObject &msg)
         emit rtcRequested(client.info.connectionId);
         return;
     }
+    if (type == "rtc.stop"_L1) {
+        emit rtcStopped(client.info.connectionId);
+        return;
+    }
     if (type == "rtc.answer"_L1) {
         const QString sdp = msg.value("sdp"_L1).toString();
         if (!sdp.isEmpty())

@@ -9,6 +9,7 @@
 
 #include "config/paths.h"
 #include "core.h"
+#include "talk/talkservice.h"
 #include "version.h"
 
 #include <QCommandLineParser>
@@ -64,6 +65,13 @@ void handleCommand(Core &core, const QByteArray &line)
             flags.append(f);
         }
         core.updateStationFlags(flags);
+    } else if (name == "talk"_L1) {
+        // No microphone in test mode: a 440 Hz tone.
+        QList<int> stations;
+        for (const auto &t : cmd.value("targets"_L1).toArray())
+            stations.append(t.toInt());
+        core.talk().setTestTone(true);
+        core.setTalking(cmd.value("on"_L1).toBool(), stations);
     } else if (name == "disconnectSources"_L1) {
         core.stopSources();
     } else if (name == "assignStation"_L1 || name == "kick"_L1) {

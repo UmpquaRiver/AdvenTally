@@ -220,6 +220,44 @@
     body.transitioning #transbar { display: block; }
     @keyframes transpulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
 
+    /* 2.0 push-to-talk: the controller is talking to this device. Shown in
+       every view, above the tally colour. */
+    #bar #audioBtn.on { background: #1d5ba3; color: #fff; border-color: #0f3a6a; }
+    #talkBanner {
+      position: fixed;
+      top: calc(env(safe-area-inset-top) + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: none;
+      max-width: 92vw;
+      padding: 8px 18px;
+      border-radius: 20px;
+      background: #1d5ba3;
+      color: #fff;
+      font-weight: bold;
+      font-size: 16px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+    body:not(.immersive) #talkBanner { top: calc(env(safe-area-inset-top) + 48px); }
+    #audioHint {
+      position: fixed;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom) + 90px);
+      transform: translateX(-50%);
+      z-index: 35;
+      display: none;
+      padding: 6px 14px;
+      font-size: 13px;
+      color: #f0f0f0;
+      background: rgba(0, 0, 0, 0.6);
+      border-radius: 14px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
     /* Offline banner */
     #offline {
       position: absolute;
@@ -425,8 +463,12 @@
   <div id="bar">
     <span class="brand">AdvenTally</span>
     <select id="view"></select>
+    <button id="audioBtn" title="Hear the controller (keep this screen on)">🔈 Audio</button>
     <button id="fsBtn" title="Toggle device fullscreen">⛶ Fullscreen</button>
   </div>
+
+  <div id="talkBanner" role="status" aria-live="assertive"></div>
+  <div id="audioHint">Keep this screen on to hear the controller</div>
 
   <div id="tapHint">Tap screen for controls</div>
   <div id="transbar"></div>
@@ -457,6 +499,7 @@
   </div>
 
   <script src="heartbeat.js"></script>
+  <script src="audio.js"></script>
   <script src="tally.js"></script>
 </body>
 </html>

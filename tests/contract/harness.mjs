@@ -208,6 +208,8 @@ class CoreAdmin {
   /** v2 remotes, by clientId. @param {number|null} station */
   assignStation (clientId, station) { this._cmd({ cmd: 'assignStation', clientId, station }) }
   kick (clientId) { this._cmd({ cmd: 'kick', clientId }) }
+  /** Push-to-talk with a test tone; targets: station numbers, or omitted for everyone. */
+  talk (on, targets) { this._cmd({ cmd: 'talk', on, targets }) }
   async close () { try { this.child.stdin.end() } catch { /* ignore */ } }
 }
 

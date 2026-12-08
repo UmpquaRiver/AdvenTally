@@ -93,6 +93,7 @@ signals:
     void clientsChanged();
     /** Push-to-talk signaling (v2): the remote wants audio, answers, or adds an ICE candidate. */
     void rtcRequested(int connectionId);
+    void rtcStopped(int connectionId);
     void rtcAnswer(int connectionId, const QString &sdp);
     void rtcCandidate(int connectionId, const QString &candidate, const QString &mid);
 

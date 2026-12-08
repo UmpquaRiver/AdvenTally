@@ -1,4 +1,4 @@
-/* AdvenTally web remote: protocol v2 (heartbeat, presence).
+/* AdvenTally web remote: protocol v2 (heartbeat, presence; audio.js adds talk).
  *
  * Loaded before tally.js, which calls these hooks:
  *   AdvV2.onOpen(ws)        socket opened: say hello
@@ -6,6 +6,7 @@
  *   AdvV2.onClose(reconnect) socket closed; returns 'hold' when the remote
  *                           must not reconnect by itself (kicked by the admin)
  *   AdvV2.setStation(sel)   the operator picked a view ("all" or a number)
+ *   AdvV2.send(obj)         send a v2 message (used by audio.js)
  * and tally.js sets:
  *   AdvV2.onAssign(sel)     the admin assigned a view ("all" or a number)
  *
@@ -70,7 +71,10 @@
     onOpen (socket) {
       ws = socket
       lastHb = Date.now()
-      send({ type: 'hello', clientId: clientId(), caps: ['heartbeat', 'presence'], stationNumber: station })
+      const caps = ['heartbeat', 'presence']
+      if (window.AdvAudio?.supported) caps.push('audio')
+      send({ type: 'hello', clientId: clientId(), caps, stationNumber: station })
+      window.AdvAudio?.onOpen()
     },
     onMessage (msg) {
       // Any message proves the link is alive (status + tally arrive first
@@ -83,10 +87,12 @@
         const n = stationNumber(msg.stationNumber)
         window.AdvV2.onAssign?.(n == null ? 'all' : String(n))
       } else if (msg.type === 'kicked') kicked = true
+      else if (msg.type.startsWith('rtc.') || msg.type.startsWith('talk.')) window.AdvAudio?.onMessage(msg)
       return true
     },
     onClose (reconnect) {
       ws = null
+      window.AdvAudio?.onClose()
       if (!kicked) {
         setNoSignal(true)
         return undefined
@@ -106,6 +112,7 @@
       }, { once: true })
       return 'hold'
     },
+    send,
     setStation (sel) {
       station = stationNumber(sel)
       send({ type: 'station', stationNumber: station })

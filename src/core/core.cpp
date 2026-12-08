@@ -124,6 +124,7 @@ Core::Core(Options options, QObject *parent)
     // Push-to-talk: WebRTC signaling rides on the remotes' WebSocket.
     RtcPeers &peers = m_talk->peers();
     connect(m_gateway, &Gateway::rtcRequested, &peers, &RtcPeers::open);
+    connect(m_gateway, &Gateway::rtcStopped, &peers, &RtcPeers::close);
     connect(m_gateway, &Gateway::rtcAnswer, &peers, &RtcPeers::setAnswer);
     connect(m_gateway, &Gateway::rtcCandidate, &peers, &RtcPeers::addCandidate);
     connect(&peers, &RtcPeers::offer, this, [this](int id, const QString &sdp) {
