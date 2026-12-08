@@ -5,6 +5,7 @@
 #include "sources/simadapter.h"
 #include "sources/sourcemanager.h"
 
+#include <QPointer>
 #include <QSignalSpy>
 #include <QTest>
 #include <QThread>
@@ -109,11 +110,14 @@ private slots:
         mgr.setSources({sim(u"a"_s), sim(u"b"_s)});
         QTRY_COMPARE(mgr.states().value(u"a"_s).status, SourceStatus::Connected);
         QTRY_COMPARE(mgr.states().value(u"b"_s).status, SourceStatus::Connected);
-        auto *a = mgr.adapter(u"a"_s);
+        const QPointer<SourceAdapter> a = mgr.adapter(u"a"_s);
         auto *b = mgr.adapter(u"b"_s);
 
         mgr.restart(u"a"_s);
-        QVERIFY(mgr.adapter(u"a"_s) != a); // a fresh adapter...
+        // A fresh adapter (the old one may be gone already, and the new one
+        // can then reuse its address)...
+        QVERIFY(mgr.adapter(u"a"_s));
+        QVERIFY(a.isNull() || mgr.adapter(u"a"_s) != a.data());
         QCOMPARE(mgr.adapter(u"b"_s), b);  // ...and the other one untouched
         QTRY_COMPARE(mgr.states().value(u"a"_s).status, SourceStatus::Connected);
 

@@ -67,9 +67,12 @@ private:
     };
 
     std::shared_ptr<Peer> find(int connectionId) const;
+    /** @param shared true: the UDP port shared by all remotes; false: any free port. */
+    bool tryOpen(int connectionId, bool shared);
 
     std::shared_ptr<Dispatch> m_dispatch;
     quint16 m_port = 8080;
+    bool m_portRefused = false; // the system would not give us m_port for UDP
     mutable std::mutex m_mutex;
     std::unordered_map<int, std::shared_ptr<Peer>> m_peers;
 };

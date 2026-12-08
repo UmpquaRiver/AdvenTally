@@ -96,6 +96,8 @@ RtcPeers::~RtcPeers()
 
 void RtcPeers::setPort(quint16 port)
 {
+    if (port != m_port)
+        m_portRefused = false;
     m_port = port;
 }
 
@@ -109,11 +111,26 @@ std::shared_ptr<RtcPeers::Peer> RtcPeers::find(int connectionId) const
 void RtcPeers::open(int connectionId)
 {
     close(connectionId);
+    if (m_port != 0 && !m_portRefused) {
+        if (tryOpen(connectionId, true))
+            return;
+        // Windows reserves ranges of UDP ports (Hyper-V, WSL, Docker), and
+        // another program may hold the port: talk still works on any free
+        // port where the firewall allows the app.
+        m_portRefused = true;
+        qCWarning(lcRtc) << "UDP port" << m_port << "is not available; audio uses other ports";
+    }
+    tryOpen(connectionId, false);
+}
 
+bool RtcPeers::tryOpen(int connectionId, bool shared)
+{
     rtc::Configuration config;
-    config.enableIceUdpMux = true;
-    config.portRangeBegin = m_port;
-    config.portRangeEnd = m_port;
+    if (shared) {
+        config.enableIceUdpMux = true;
+        config.portRangeBegin = m_port;
+        config.portRangeEnd = m_port;
+    }
     config.disableAutoNegotiation = true;
 
     auto peer = std::make_shared<Peer>();
@@ -122,7 +139,7 @@ void RtcPeers::open(int connectionId)
         peer->pc = std::make_shared<rtc::PeerConnection>(config);
     } catch (const std::exception &e) {
         qCWarning(lcRtc) << "cannot create a connection:" << e.what();
-        return;
+        return false;
     }
 
     const auto ssrc = QRandomGenerator::global()->generate() | 1U;
@@ -179,9 +196,14 @@ void RtcPeers::open(int connectionId)
     try {
         peer->pc->setLocalDescription(rtc::Description::Type::Offer);
     } catch (const std::exception &e) {
-        qCWarning(lcRtc) << "cannot create an offer:" << e.what();
+        if (shared)
+            qCInfo(lcRtc) << "cannot create an offer on the shared port:" << e.what();
+        else
+            qCWarning(lcRtc) << "cannot create an offer:" << e.what();
         close(connectionId);
+        return false;
     }
+    return true;
 }
 
 void RtcPeers::setAnswer(int connectionId, const QString &sdp)

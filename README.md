@@ -90,7 +90,7 @@ The admin talks, the operators listen; they reply in the chat. On a remote, the 
 
 - **Who hears it** follows the chat's choice: everyone, or the remotes showing the chosen stations. A remote on the all-cameras view hears only talk to everyone. While talking, the Live screen names chosen stations that have no remote with audio on.
 - **The talk key** (default **Pause**; **F13** on macOS) works like the button, also while another app is in front: on Windows, macOS and Linux on X11. On Linux with Wayland it works only while AdvenTally is in front. USB foot pedals that act as a keyboard work too. Change it in *Settings → Talk*.
-- **How it travels:** Opus over WebRTC, on the local network only. Phones receive on the web port's number over **UDP** (default 8080), so a firewall must allow UDP as well as TCP on it. No internet, STUN or certificates are involved.
+- **How it travels:** Opus over WebRTC, on the local network only. Phones receive on the web port's number over **UDP** (default 8080), so a firewall must allow UDP as well as TCP on it. If that UDP port is taken (Windows reserves some port ranges for Hyper-V, WSL and Docker), AdvenTally uses other ports and logs a warning; the firewall must then allow the app itself. No internet, STUN or certificates are involved.
 
 ## Tally sources
 

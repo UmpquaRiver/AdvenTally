@@ -17,6 +17,7 @@
 #include <QNetworkProxy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUdpSocket>
 #include <QWebSocket>
 
 #include <atomic>
@@ -218,6 +219,18 @@ private slots:
         m_core->setTalking(true, {});
         QTRY_VERIFY_WITH_TIMEOUT(cam5.packets > 10 && all.packets > 10, 5000);
         QTRY_COMPARE(all.talkState(), std::make_pair(true, true));
+        m_core->setTalking(false, {});
+    }
+
+    void talkWorksWhenTheUdpPortIsTaken()
+    {
+        // Another program (or a Windows port reservation) holds the UDP port.
+        QUdpSocket squatter;
+        QVERIFY(squatter.bind(QHostAddress::Any, m_core->webPort(), QUdpSocket::DontShareAddress));
+        Phone cam3(m_core->webPort(), 3);
+        QTRY_VERIFY_WITH_TIMEOUT(cam3.connected, 15000);
+        m_core->setTalking(true, {3});
+        QTRY_VERIFY_WITH_TIMEOUT(cam3.packets > 10, 5000);
         m_core->setTalking(false, {});
     }
 
