@@ -17,7 +17,7 @@ ubuntu|debian)
         build-essential cmake ninja-build git ca-certificates python3 \
         dpkg-dev file zstd fonts-dejavu-core \
         libgl-dev libegl-dev libopengl-dev libxkbcommon-dev libfontconfig-dev \
-        libvulkan-dev libglib2.0-dev \
+        libvulkan-dev libglib2.0-dev libxcb1-dev \
         libdbus-1-3 libdrm2 libegl1 libfontconfig1 libfreetype6 libgbm1 libgl1 libglx0 \
         libgssapi-krb5-2 libopengl0 libwayland-client0 libwayland-cursor0 libwayland-egl1 \
         libx11-6 libx11-xcb1 libxcb1 libxcb-cursor0 libxcb-glx0 libxcb-icccm4 libxcb-image0 \
@@ -43,7 +43,7 @@ fedora)
     dnf install -y --setopt=install_weak_deps=False \
         gcc-c++ cmake ninja-build git python3 rpm-build file zstd tar gzip findutils \
         dejavu-sans-fonts mesa-libGL-devel mesa-libEGL-devel libglvnd-devel \
-        libxkbcommon-devel fontconfig-devel vulkan-headers glib2-devel \
+        libxkbcommon-devel fontconfig-devel vulkan-headers glib2-devel libxcb-devel \
         $libs
     ;;
 *)

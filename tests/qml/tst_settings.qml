@@ -54,6 +54,33 @@ Item {
             img.destroy()
         }
 
+        function test_talkKeyCanBeChanged() {
+            const ptt = testDesktop.pttKey
+            const button = findChild(page, "keyButton")
+            ptt.setKey(Qt.Key_Pause, 0)
+            mouseClick(button)
+            verify(button.capturing)
+            verify(ptt.suspended)
+            keyClick(Qt.Key_Shift) // modifiers alone are not a key
+            verify(button.capturing)
+            keyClick(Qt.Key_F9)
+            verify(!button.capturing)
+            verify(!ptt.suspended)
+            compare(ptt.key, Qt.Key_F9)
+
+            // The key works inside the app: down and up.
+            let downs = 0
+            const onPressed = () => ++downs
+            ptt.pressed.connect(onPressed)
+            keyPress(Qt.Key_F9)
+            verify(ptt.down)
+            keyRelease(Qt.Key_F9)
+            verify(!ptt.down)
+            compare(downs, 1)
+            ptt.pressed.disconnect(onPressed)
+            ptt.setKey(Qt.Key_Pause, 0)
+        }
+
         function test_remotesAreCounted() {
             remote.active = true
             tryCompare(testCore, "remoteCount", 1, 5000)

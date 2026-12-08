@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QQmlEngine>
 #include <QThread>
+#include <QTimer>
 #include <QVariantList>
 
 /**
@@ -41,6 +42,10 @@ class CoreHost : public QObject {
     Q_PROPERTY(int connectedSources READ connectedSources NOTIFY changed)
     Q_PROPERTY(QString warning READ warning NOTIFY changed)
     Q_PROPERTY(QString startError READ startError NOTIFY changed)
+    /** Push-to-talk is on (set at once by setTalking, for a responsive button). */
+    Q_PROPERTY(bool talking READ talking NOTIFY talkingChanged)
+    /** Microphone level while talking, 0..1 (decays smoothly). */
+    Q_PROPERTY(qreal talkLevel READ talkLevel NOTIFY talkLevelChanged)
 
 public:
     explicit CoreHost(QObject *parent = nullptr);
@@ -94,10 +99,22 @@ public:
     // ---- Settings ------------------------------------------------------------
     Q_INVOKABLE void setWebPort(int port);
 
+    // ---- Push-to-talk ----------------------------------------------------------
+    /** Talk to these station numbers; an empty list: everyone. */
+    Q_INVOKABLE void setTalking(bool on, const QVariantList &targets);
+    [[nodiscard]] bool talking() const { return m_talking; }
+    [[nodiscard]] qreal talkLevel() const { return m_talkLevel; }
+    /** Microphone names the system offers now. */
+    Q_INVOKABLE QStringList inputDevices() const;
+    /** Use this microphone (empty: the system default). */
+    Q_INVOKABLE void setTalkInput(const QString &name);
+
 signals:
     void changed();
     /** Something to tell the admin (a refused command). */
     void notice(const QString &message);
+    void talkingChanged();
+    void talkLevelChanged();
 
 private:
     template <typename F>
@@ -114,4 +131,7 @@ private:
     RowModel m_stations;
     RowModel m_sources;
     RowModel m_chat;
+    bool m_talking = false;
+    qreal m_talkLevel = 0.0;
+    QTimer m_levelTimer;
 };

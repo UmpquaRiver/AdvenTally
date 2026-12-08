@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Settings: web port, appearance, window behaviour, about.
+// Settings: web port, talk (microphone and key), appearance, window behaviour, about.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -13,6 +13,8 @@ Page {
     required property string appVersion
     property string themeMode: "system"
     property bool closeToTray: true
+    /** Microphone name; empty: the system default. */
+    property string talkInput: ""
 
     background: Rectangle { color: Theme.window }
     padding: Theme.pad
@@ -90,6 +92,79 @@ Page {
                         text: qsTr("Apply")
                         enabled: portBox.value !== page.core.webPort
                         onClicked: page.core.setWebPort(portBox.value)
+                    }
+                }
+            }
+
+            Section {
+                title: qsTr("Talk")
+                GridLayout {
+                    columns: 2
+                    columnSpacing: 10
+                    rowSpacing: 8
+
+                    Label { text: qsTr("Microphone"); color: Theme.text }
+                    ComboBox {
+                        id: micBox
+                        objectName: "micBox"
+                        Layout.preferredWidth: 300
+                        // Read again each time it opens: microphones come and go.
+                        function refresh() {
+                            model = [qsTr("System default")].concat(page.core.inputDevices())
+                            currentIndex = Math.max(0, model.indexOf(page.talkInput))
+                        }
+                        Component.onCompleted: refresh()
+                        popup.onAboutToShow: refresh()
+                        onActivated: (index) => page.talkInput = index === 0 ? "" : model[index]
+                        Accessible.name: qsTr("Microphone")
+                    }
+
+                    Label { text: qsTr("Talk key"); color: Theme.text }
+                    RowLayout {
+                        spacing: 10
+                        Button {
+                            id: keyButton
+                            objectName: "keyButton"
+                            property bool capturing: false
+                            property bool refused: false
+                            readonly property var ptt: page.desktop.pttKey
+                            text: capturing ? qsTr("Press a key…") : (ptt.keyName.length > 0 ? ptt.keyName : qsTr("None"))
+                            Layout.preferredWidth: 140
+                            function stop() {
+                                capturing = false
+                                refused = false
+                                ptt.suspended = false
+                            }
+                            onClicked: {
+                                capturing = true
+                                ptt.suspended = true
+                                forceActiveFocus()
+                            }
+                            onActiveFocusChanged: if (!activeFocus && capturing) stop()
+                            Keys.onPressed: (event) => {
+                                if (!capturing)
+                                    return
+                                event.accepted = true
+                                if (event.key === Qt.Key_Escape) {
+                                    stop()
+                                } else if ([Qt.Key_Shift, Qt.Key_Control, Qt.Key_Alt, Qt.Key_Meta].indexOf(event.key) < 0) {
+                                    if (ptt.setKey(event.key, event.modifiers))
+                                        stop()
+                                    else
+                                        refused = true
+                                }
+                            }
+                            Accessible.name: qsTr("Talk key: %1").arg(text)
+                        }
+                        Label {
+                            id: keyNote
+                            text: keyButton.refused ? qsTr("That key cannot be used. Try a function key.")
+                                : keyButton.ptt.global ? "" : qsTr("Works only while AdvenTally is in front.")
+                            visible: text.length > 0
+                            color: Theme.textMuted
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
                     }
                 }
             }

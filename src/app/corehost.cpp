@@ -2,8 +2,12 @@
 #include "corehost.h"
 
 #include "sources/sourcetypes.h"
+#include "talk/audiocapture.h"
+#include "talk/talkservice.h"
 
 #include <QSet>
+
+#include <algorithm>
 #include <QVariantMap>
 
 using namespace Qt::StringLiterals;
@@ -39,6 +43,17 @@ CoreHost::CoreHost(QObject *parent)
     m_thread.setObjectName(u"core"_s);
     for (RowModel *m : {&m_stations, &m_sources, &m_chat})
         QQmlEngine::setObjectOwnership(m, QQmlEngine::CppOwnership);
+
+    // The talk level meter: polled from the encoder's atomics, no core round trip.
+    m_levelTimer.setInterval(50);
+    connect(&m_levelTimer, &QTimer::timeout, this, [this] {
+        const qreal peak = m_core ? m_core->talk().takeLevel() : 0.0;
+        const qreal next = std::max(peak, m_talkLevel * 0.75);
+        m_talkLevel = next < 0.01 ? 0.0 : next;
+        emit talkLevelChanged();
+        if (!m_talking && m_talkLevel == 0.0)
+            m_levelTimer.stop();
+    });
 }
 
 CoreHost::~CoreHost()
@@ -345,6 +360,33 @@ void CoreHost::restartSource(const QString &id)
 }
 
 // ---- Settings ------------------------------------------------------------------
+
+void CoreHost::setTalking(bool on, const QVariantList &targets)
+{
+    QList<int> stations;
+    for (const auto &t : targets)
+        stations.append(t.toInt());
+    if (on != m_talking) {
+        m_talking = on;
+        emit talkingChanged();
+    }
+    if (on)
+        m_levelTimer.start();
+    onCore([core = m_core, on, stations] { core->setTalking(on, stations); });
+}
+
+QStringList CoreHost::inputDevices() const
+{
+    QStringList names;
+    for (const auto &d : AudioCapture::inputDevices())
+        names.append(d.name);
+    return names;
+}
+
+void CoreHost::setTalkInput(const QString &name)
+{
+    onCore([core = m_core, name] { core->setTalkInput(name); });
+}
 
 void CoreHost::setWebPort(int port)
 {

@@ -4,6 +4,8 @@
 #include <QObject>
 #include <QQmlEngine>
 
+#include "pttkey.h"
+
 #include <memory>
 
 class QLocalServer;
@@ -15,6 +17,7 @@ class QSystemTrayIcon;
  *  - one running instance per configuration (QLocalServer); starting the app
  *    again brings the existing window to the front instead
  *  - a tray / menu-bar icon, so closing the window keeps tally running
+ *  - the push-to-talk key
  */
 class Desktop : public QObject {
     Q_OBJECT
@@ -23,6 +26,7 @@ class Desktop : public QObject {
     Q_PROPERTY(bool trayAvailable READ trayAvailable CONSTANT)
     Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
     Q_PROPERTY(QString trayToolTip READ trayToolTip WRITE setTrayToolTip)
+    Q_PROPERTY(PttKey *pttKey READ pttKey CONSTANT)
 
 public:
     explicit Desktop(QObject *parent = nullptr);
@@ -40,6 +44,7 @@ public:
     [[nodiscard]] static QString qtVersion() { return QString::fromLatin1(qVersion()); }
     [[nodiscard]] QString trayToolTip() const;
     void setTrayToolTip(const QString &text);
+    [[nodiscard]] PttKey *pttKey() const { return m_pttKey; }
 
     Q_INVOKABLE void notify(const QString &title, const QString &message);
 
@@ -56,4 +61,5 @@ private:
     std::unique_ptr<QLocalServer> m_server;
     std::unique_ptr<QSystemTrayIcon> m_tray;
     std::unique_ptr<QMenu> m_menu;
+    PttKey *m_pttKey;
 };

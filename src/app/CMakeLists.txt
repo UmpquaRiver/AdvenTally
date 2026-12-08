@@ -14,6 +14,8 @@ qt_add_qml_module(adventally_ui
         corehost.cpp
         desktop.h
         desktop.cpp
+        pttkey.h
+        pttkey.cpp
         logsink.h
         logsink.cpp
         qrimageprovider.h
@@ -55,6 +57,25 @@ target_link_libraries(adventally_ui PUBLIC
     qrcodegen
 )
 target_include_directories(adventally_ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+
+# The push-to-talk key, system-wide where the platform allows it (pttkey.h).
+if(WIN32)
+    target_sources(adventally_ui PRIVATE pttkey_win.cpp)
+elseif(APPLE)
+    target_sources(adventally_ui PRIVATE pttkey_mac.cpp)
+    target_link_libraries(adventally_ui PRIVATE "-framework Carbon")
+else()
+    find_path(ADVENTALLY_XCB_INCLUDE_DIR xcb/xcb.h)
+    find_library(ADVENTALLY_XCB_LIBRARY xcb)
+    if(ADVENTALLY_XCB_INCLUDE_DIR AND ADVENTALLY_XCB_LIBRARY)
+        target_sources(adventally_ui PRIVATE pttkey_x11.cpp)
+        target_include_directories(adventally_ui SYSTEM PRIVATE "${ADVENTALLY_XCB_INCLUDE_DIR}")
+        target_link_libraries(adventally_ui PRIVATE "${ADVENTALLY_XCB_LIBRARY}")
+        target_compile_definitions(adventally_ui PRIVATE ADVENTALLY_HAVE_XCB)
+    else()
+        message(STATUS "libxcb headers not found: the push-to-talk key works inside the app only")
+    endif()
+endif()
 adventally_set_warnings(adventally_ui)
 
 # The desktop application: QML UI shell around libadventally-core.

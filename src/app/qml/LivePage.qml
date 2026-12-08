@@ -2,7 +2,10 @@
 //
 // Live: the screen to keep open during a show. Switcher status, every
 // station's tally, and the chat with operators. Click stations to choose who
-// the next message goes to; with none chosen it goes to everyone.
+// the next message, or talk, goes to; with none chosen it goes to everyone.
+//
+// Talk: hold the button (or the talk key) to talk; a quick click or tap
+// keeps talking until the next click.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -18,6 +21,57 @@ Page {
 
     /** Station numbers the next message goes to; empty means everyone. */
     property var selected: []
+    /** The push-to-talk key (Desktop.pttKey); null in tests. */
+    property var pttKey: null
+
+    // ---- Talk: hold to talk, a quick tap keeps it on ----
+    property bool talkLatched: false
+    property double talkPressedAt: 0
+    property bool talkIgnoreRelease: false
+    function talkDown() {
+        if (talkLatched) {
+            talkLatched = false
+            talkIgnoreRelease = true
+            core.setTalking(false, [])
+            return
+        }
+        talkPressedAt = Date.now()
+        core.setTalking(true, selected)
+    }
+    function talkUp() {
+        if (talkIgnoreRelease) {
+            talkIgnoreRelease = false
+            return
+        }
+        if (!core.talking)
+            return
+        if (Date.now() - talkPressedAt < 300)
+            talkLatched = true
+        else
+            core.setTalking(false, [])
+    }
+    onSelectedChanged: if (core.talking) core.setTalking(true, selected)
+    Connections {
+        target: page.pttKey
+        function onPressed() { page.talkDown() }
+        function onReleased() { page.talkUp() }
+    }
+    /** Targeted stations that have no remote with audio on. */
+    readonly property string noListener: {
+        page.core.remoteCount // re-evaluate on every update
+        const missing = []
+        let anyAudio = false
+        for (let i = 0; i < core.stations.count; ++i) {
+            const s = core.stations.at(i)
+            if (s.audioDevices > 0)
+                anyAudio = true
+            if (selected.indexOf(s.number) >= 0 && s.audioDevices === 0)
+                missing.push(s.number + " · " + s.name)
+        }
+        if (selected.length === 0)
+            return anyAudio ? "" : qsTr("No remote has audio on")
+        return missing.length > 0 ? qsTr("No audio on: %1").arg(missing.join(", ")) : ""
+    }
 
     function isSelected(n) { return selected.indexOf(n) >= 0 }
     function toggle(n) {
@@ -333,6 +387,65 @@ Page {
                             }
                         }
                     }
+                }
+
+                // ---- Talk ----
+                AbstractButton {
+                    id: talkButton
+                    objectName: "talkButton"
+                    Layout.fillWidth: true
+                    implicitHeight: 34
+                    leftPadding: 12
+                    rightPadding: 12
+                    focusPolicy: Qt.NoFocus
+                    onPressed: page.talkDown()
+                    onReleased: page.talkUp()
+                    onCanceled: page.talkUp()
+                    Accessible.name: qsTr("Talk to %1").arg(page.recipientText())
+
+                    background: Rectangle {
+                        radius: Theme.radius
+                        color: page.core.talking ? Theme.accent : talkButton.hovered ? Theme.surfaceAlt : Theme.surface
+                        border.color: page.core.talking ? Theme.focus : Theme.controlEdge
+                        // Microphone level.
+                        Rectangle {
+                            visible: page.core.talking
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            anchors.margins: 1
+                            width: (parent.width - 2) * Math.min(1, page.core.talkLevel * 1.5)
+                            radius: Theme.radius
+                            color: Qt.rgba(1, 1, 1, 0.2)
+                        }
+                    }
+                    contentItem: RowLayout {
+                        spacing: 8
+                        Label {
+                            text: !page.core.talking ? qsTr("Hold to talk")
+                                : page.talkLatched ? qsTr("Talking to %1 · click to stop").arg(page.recipientText())
+                                : qsTr("Talking to %1").arg(page.recipientText())
+                            color: page.core.talking ? "#ffffff" : Theme.text
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                        Label {
+                            visible: !page.core.talking && text.length > 0
+                            text: page.pttKey ? page.pttKey.keyName : ""
+                            color: Theme.textMuted
+                            font.pixelSize: Theme.fontSmall
+                        }
+                    }
+                }
+                Label {
+                    objectName: "noListener"
+                    visible: page.core.talking && page.noListener.length > 0
+                    text: page.noListener
+                    color: Theme.warn
+                    font.pixelSize: Theme.fontSmall
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
                 }
 
                 RowLayout {

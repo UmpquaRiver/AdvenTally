@@ -101,6 +101,9 @@ ApplicationWindow {
         category: "preferences"
         property string theme: "system"
         property bool closeToTray: true
+        property string talkInput: ""
+        property int pttKey: -1 // -1: the default key
+        property int pttModifiers: 0
         property bool trayHintShown: false
     }
 
@@ -132,6 +135,8 @@ ApplicationWindow {
             }
         }
         showPage(initialPage.length > 0 ? initialPage : windowState.page)
+        desktop.pttKey.setKey(prefs.pttKey >= 0 ? prefs.pttKey : desktop.pttKey.defaultKey(), prefs.pttModifiers)
+        core.setTalkInput(prefs.talkInput)
         show()
     }
 
@@ -287,6 +292,30 @@ ApplicationWindow {
             }
 
             Item { Layout.fillWidth: true }
+
+            // Shown on every screen, so talking with the key is never a surprise.
+            Rectangle {
+                visible: root.core.talking
+                radius: 3
+                color: Theme.accent
+                implicitWidth: talkingLabel.implicitWidth + 16
+                implicitHeight: 22
+                Label {
+                    id: talkingLabel
+                    anchors.centerIn: parent
+                    text: qsTr("TALKING")
+                    color: "#ffffff"
+                    font.pixelSize: Theme.fontSmall
+                    font.weight: Font.Bold
+                }
+            }
+        }
+    }
+    Connections {
+        target: root.desktop.pttKey
+        function onKeyChanged() {
+            prefs.pttKey = root.desktop.pttKey.key
+            prefs.pttModifiers = root.desktop.pttKey.modifiers
         }
     }
 
@@ -326,6 +355,7 @@ ApplicationWindow {
             LivePage {
                 core: root.core
                 active: root.currentPage === 0
+                pttKey: root.desktop.pttKey
                 onOpenPage: (key) => root.showPage(key)
             }
             SourcesPage { core: root.core }
@@ -338,6 +368,11 @@ ApplicationWindow {
                 closeToTray: prefs.closeToTray
                 onThemeModeChanged: prefs.theme = themeMode
                 onCloseToTrayChanged: prefs.closeToTray = closeToTray
+                talkInput: prefs.talkInput
+                onTalkInputChanged: {
+                    prefs.talkInput = talkInput
+                    root.core.setTalkInput(talkInput)
+                }
             }
         }
     }

@@ -83,9 +83,46 @@ The admin shows each remote's round-trip time. It is measured with the existing 
 - Malformed JSON, unknown types and invalid fields are ignored, and the socket stays open.
 - Admin-only v1 messages are ignored.
 
-## Planned (Phase 4: admin → remote audio)
+## Implemented (2.0 Phase 4: push-to-talk)
+
+One-way audio from the admin to the remotes, over WebRTC on the local network. The server is the offerer and sends; the remote only receives, so it needs no microphone and no HTTPS. The web remote implements the client in `web/audio.js`.
+
+### `rtc.start` / `rtc.stop` (client → server)
 
 ```jsonc
-{ "v": 2, "type": "talk.state", "active": true, "toMe": true }    // server → client
-{ "v": 2, "type": "rtc.offer" | "rtc.answer" | "rtc.ice", … }    // WebRTC signaling
+{ "v": 2, "type": "rtc.start" }   // the operator turned audio on (after a tap)
+{ "v": 2, "type": "rtc.stop" }    // and off again
 ```
+
+`rtc.start` (re)creates this remote's audio connection: the server answers with `rtc.offer`. The connection stays open while the socket does, so talk starts without setup delay. A new socket is a new client: the remote sends `rtc.start` again after a reconnect.
+
+### `rtc.offer` (server → client) and `rtc.answer` (client → server)
+
+```jsonc
+{ "v": 2, "type": "rtc.offer", "sdp": "v=0…" }    // one send-only Opus track
+{ "v": 2, "type": "rtc.answer", "sdp": "v=0…" }
+```
+
+The offer already carries the server's candidates (host only, no STUN/TURN). All remotes share one UDP port, the same number as the web port.
+
+### `rtc.ice` (client → server)
+
+```jsonc
+{ "v": 2, "type": "rtc.ice", "candidate": "candidate:…", "mid": "audio" }
+```
+
+Optional. Browsers usually offer `*.local` (mDNS) names, which the server cannot use; it learns the remote's address from the connectivity checks instead.
+
+### `audio.ready` (client → server)
+
+`true` once the connection is up and playing, `false` when it drops or audio is turned off. The admin counts these per station for the "no audio on" warning.
+
+### `talk.state` (server → client)
+
+```jsonc
+{ "v": 2, "type": "talk.state", "active": true, "toMe": true }
+```
+
+Sent to every v2 remote when talk starts or stops, when its targets change, and when a remote changes station while talk is on. `toMe` is true when this remote hears it: talk to everyone, or to the station the remote shows. The remote shows *Controller talking* while `active && toMe` (with a hint to tap 🔈 Audio when audio is off).
+
+**Audio:** Opus, 48 kHz mono, 20 ms frames, 32 kbit/s, in-band FEC. Encoded once; each remote's track has its own SSRC, sequence numbers and timestamps. Nothing is sent while nobody talks.

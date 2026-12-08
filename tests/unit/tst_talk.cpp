@@ -61,6 +61,11 @@ public:
             pc->resetCallbacks();
             pc->close();
         }
+        if (m_track)
+            m_track->resetCallbacks();
+        std::lock_guard lock(m_mutex);
+        if (m_decoder != nullptr)
+            opus_decoder_destroy(m_decoder);
     }
 
     void send(QJsonObject msg)

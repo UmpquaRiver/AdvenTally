@@ -10,4 +10,4 @@ adventally_set_warnings(tst_qml)
 
 add_test(NAME tst_qml COMMAND tst_qml -platform offscreen
          -o "${CMAKE_BINARY_DIR}/test-logs/tst_qml.log,txt" -o -,txt)
-set_tests_properties(tst_qml PROPERTIES TIMEOUT 120 ENVIRONMENT "QT_QUICK_CONTROLS_STYLE=Fusion")
+set_tests_properties(tst_qml PROPERTIES TIMEOUT 120 ENVIRONMENT "QT_QUICK_CONTROLS_STYLE=Fusion;ADVENTALLY_TALK_TEST_TONE=1")

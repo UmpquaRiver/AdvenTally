@@ -11,7 +11,7 @@
 
 using namespace Qt::StringLiterals;
 
-Desktop::Desktop(QObject *parent) : QObject(parent) {}
+Desktop::Desktop(QObject *parent) : QObject(parent), m_pttKey(new PttKey(this)) {}
 
 Desktop::~Desktop() = default;
 

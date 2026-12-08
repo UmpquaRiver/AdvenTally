@@ -31,6 +31,9 @@ TalkService::TalkService(QObject *parent)
         if (!m_talking)
             closeInput();
     });
+    // A tone instead of the microphone, for tests and machines without one.
+    if (qEnvironmentVariableIntValue("ADVENTALLY_TALK_TEST_TONE") == 1)
+        m_testTone = true;
     m_thread = std::thread([this] { run(); });
 }
 

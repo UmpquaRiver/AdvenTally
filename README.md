@@ -2,7 +2,7 @@
 
 Tally lights, operator messaging and push-to-talk for live video production. Phones and tablets act as tally displays in the browser, and the admin app runs natively on Windows, macOS and Linux.
 
-> **Status: 2.0 rewrite in progress (Phase 3 of 5: multi-source).** The working app today is **v1** in [`legacy/`](legacy/) (Node/Electron, ATEM only). See [`docs/overhaul-plan.md`](docs/overhaul-plan.md) for the 2.0 plan.
+> **Status: 2.0 rewrite in progress (Phase 4 of 5: push-to-talk).** The working app today is **v1** in [`legacy/`](legacy/) (Node/Electron, ATEM only). See [`docs/overhaul-plan.md`](docs/overhaul-plan.md) for the 2.0 plan.
 
 ## Repository layout
 
@@ -16,7 +16,7 @@ Tally lights, operator messaging and push-to-talk for live video production. Pho
 | `tests/e2e/` | the web remote in real browsers (Playwright) |
 | `tests/support/` | in-process vMix, OBS and TSL simulators used by the tests |
 | `tests/fuzz/` | fuzz targets for the TSL, vMix and ATEM parsers, with seed corpora |
-| `third_party/` | vendored code (qrcodegen, MIT) |
+| `third_party/` | vendored code (qrcodegen, MIT). The push-to-talk libraries are downloaded at pinned versions on the first configure (`cmake/AudioDeps.cmake`): libdatachannel (MPL-2.0), Opus (BSD), Mbed TLS (Apache-2.0), miniaudio (MIT-0) |
 | `tools/atem-sim/` | ATEM switcher simulator (UDP) for tests and demos |
 | `tools/source-sim/` | pretend to be vMix, OBS or a TSL sender (`source-sim vmix`) |
 | `spikes/` | Phase 0 experiments to run on real devices |
@@ -77,12 +77,20 @@ See [`docs/testing.md`](docs/testing.md).
 
 | Screen | What it does |
 |---|---|
-| **Live** (Ctrl+1) | Switcher status, every station's tally, and the chat with operators. Click stations to choose who the next message goes to (none chosen: everyone); hover a station for its remotes and flags. |
+| **Live** (Ctrl+1) | Switcher status, every station's tally, and the chat with operators. Click stations to choose who the next message or talk goes to (none chosen: everyone); hover a station for its remotes and flags. **Hold to talk** (or hold the talk key); a quick click keeps talking until the next click. |
 | **Switchers** (Ctrl+2) | Add, edit, enable and remove tally sources: ATEM, vMix, OBS, TSL, simulator. |
 | **Stations** (Ctrl+3) | Number, name, tally and comms flags, and which switcher inputs each station follows. |
-| **Settings** (Ctrl+4) | QR code for phones, web port, light or dark theme, tray behaviour. |
+| **Settings** (Ctrl+4) | QR code for phones, web port, microphone and talk key, light or dark theme, tray behaviour. |
 
 Closing the window keeps AdvenTally running in the tray (menu bar on macOS). Quit from the tray menu or with Ctrl+Q. Starting the app again brings the running window to the front. The log is kept in the `logs/` folder next to `config.json`.
+
+## Push-to-talk
+
+The admin talks, the operators listen; they reply in the chat. On a remote, the operator taps **🔈 Audio** once (browsers only play sound after a tap) and keeps the screen on. A banner shows when the controller is talking to that remote.
+
+- **Who hears it** follows the chat's choice: everyone, or the remotes showing the chosen stations. A remote on the all-cameras view hears only talk to everyone. While talking, the Live screen names chosen stations that have no remote with audio on.
+- **The talk key** (default **Pause**; **F13** on macOS) works like the button, also while another app is in front: on Windows, macOS and Linux on X11. On Linux with Wayland it works only while AdvenTally is in front. USB foot pedals that act as a keyboard work too. Change it in *Settings → Talk*.
+- **How it travels:** Opus over WebRTC, on the local network only. Phones receive on the web port's number over **UDP** (default 8080), so a firewall must allow UDP as well as TCP on it. No internet, STUN or certificates are involved.
 
 ## Tally sources
 
@@ -111,8 +119,8 @@ No vMix, OBS or TSL sender at hand? `source-sim` pretends to be one (built with 
 Builds come from CI (the *Artifacts* of a run). They are not signed by Microsoft or notarized by Apple, so each OS asks once:
 
 - **Windows:** run `AdvenTally-<version>-windows-x64.exe`. If SmartScreen warns, click **More info → Run anyway**. The installer adds a Windows Defender Firewall rule for AdvenTally, so phones can connect, and the uninstaller removes it. The `.zip` has the same app without an installer; it adds no firewall rule, so Windows asks the first time AdvenTally opens its port.
-- **macOS 14+:** open the `.dmg` and drag AdvenTally to Applications. The first launch is blocked: open **System Settings → Privacy & Security**, click **Open Anyway**, and confirm. (Control-click → Open no longer works on macOS 15.) Or run `xattr -dr com.apple.quarantine /Applications/AdvenTally.app` once. When macOS asks to find devices on the local network, click **Allow**: the switcher and phones need it.
-- **Linux:** pick the package for your release, then `sudo apt install ./AdvenTally-<version>-ubuntu-24.04-amd64.deb` (Ubuntu) or `sudo dnf install ./AdvenTally-<version>-fedora-45-x86_64.rpm` (Fedora). Start *AdvenTally* from the app menu, or run `adventally`. On GNOME, the tray icon needs the *AppIndicator* extension; without a tray, closing the window quits. Fedora's firewall is on by default, so open the web port (default 8080) for phones: `sudo firewall-cmd --permanent --add-port=8080/tcp && sudo firewall-cmd --reload`. On Ubuntu, if you enabled ufw: `sudo ufw allow 8080/tcp`.
+- **macOS 14+:** open the `.dmg` and drag AdvenTally to Applications. The first launch is blocked: open **System Settings → Privacy & Security**, click **Open Anyway**, and confirm. (Control-click → Open no longer works on macOS 15.) Or run `xattr -dr com.apple.quarantine /Applications/AdvenTally.app` once. When macOS asks to find devices on the local network, click **Allow**: the switcher and phones need it. Allow the microphone too when you first talk.
+- **Linux:** pick the package for your release, then `sudo apt install ./AdvenTally-<version>-ubuntu-24.04-amd64.deb` (Ubuntu) or `sudo dnf install ./AdvenTally-<version>-fedora-45-x86_64.rpm` (Fedora). Start *AdvenTally* from the app menu, or run `adventally`. On GNOME, the tray icon needs the *AppIndicator* extension; without a tray, closing the window quits. Fedora's firewall is on by default, so open the web port (default 8080) for phones, TCP for the page and UDP for talk: `sudo firewall-cmd --permanent --add-port=8080/tcp --add-port=8080/udp && sudo firewall-cmd --reload`. On Ubuntu, if you enabled ufw: `sudo ufw allow 8080`.
 
 ## Supported platforms (2.0)
 

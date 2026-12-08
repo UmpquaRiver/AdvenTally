@@ -82,6 +82,36 @@ Item {
             tryCompare(testCore, "unackedTotal", 0)
         }
 
+        function test_holdToTalkAndTapToLatch() {
+            const talk = findChild(page, "talkButton")
+            page.selected = [2]
+            // Hold: talks while pressed.
+            mousePress(talk)
+            tryCompare(testCore, "talking", true)
+            wait(400)
+            mouseRelease(talk)
+            tryCompare(testCore, "talking", false)
+            verify(!page.talkLatched)
+
+            // A quick click keeps talking, the next click stops.
+            mouseClick(talk)
+            compare(testCore.talking, true)
+            verify(page.talkLatched)
+            // The microphone (a test tone here) moves the level meter.
+            tryVerify(() => testCore.talkLevel > 0.1, 3000)
+            mouseClick(talk)
+            compare(testCore.talking, false)
+            verify(!page.talkLatched)
+            page.selected = []
+        }
+
+        function test_noListenerWarning() {
+            page.selected = [1, 3]
+            compare(page.noListener, "No audio on: 1 · Camera 1, 3 · Camera 3")
+            page.selected = []
+            compare(page.noListener, "No remote has audio on")
+        }
+
         function test_tilesSurviveSnapshots() {
             // Snapshots arrive all the time; a tile must be updated, not rebuilt.
             const grid = findChild(page, "stationGrid")

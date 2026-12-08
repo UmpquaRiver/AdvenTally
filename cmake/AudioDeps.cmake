@@ -4,9 +4,10 @@
 #   Opus           speech encoding
 #   libdatachannel WebRTC to the phones (ICE, DTLS-SRTP, RTP), on Mbed TLS
 #
-# They are static libraries linked into the app. Their own install rules go
-# to the "ThirdParty" component, which the packages leave out (see
-# cmake/Packaging.cmake), so no headers or archives end up in an installer.
+# They are static libraries linked into the app. Their directories are
+# EXCLUDE_FROM_ALL, so their own install rules are not part of the app's
+# install and no headers or archives end up in an installer (the
+# "ThirdParty" component name below is a second guard).
 include(FetchContent)
 
 function(adventally_fetch_audio_deps)
