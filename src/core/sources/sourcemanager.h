@@ -44,8 +44,8 @@ public:
     void setSources(const QList<SourceConfig> &sources);
     /** Stop every adapter without changing the configuration. */
     void stopAll();
-    /** Restart every enabled adapter. */
-    void restartAll();
+    /** Reconnect one source now (if it is enabled). */
+    void restart(const QString &id);
 
     [[nodiscard]] const QHash<QString, SourceState> &states() const { return m_states; }
     /** The running adapter for a source (lives on another thread!), or nullptr. */

@@ -44,7 +44,7 @@ public slots:
         options.port = 0;
         m_core = std::make_unique<CoreHost>();
         m_core->start(options);
-        m_desktop = std::make_unique<Desktop>(m_dir->path());
+        m_desktop = std::make_unique<Desktop>();
 
         engine->addImageProvider(u"qr"_s, new QrImageProvider);
         engine->rootContext()->setContextProperty(u"testCore"_s, m_core.get());

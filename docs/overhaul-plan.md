@@ -91,7 +91,7 @@ Separate **who operates** from **what the switcher calls it**:
 ```
 Source        { id, type: atem|obs|vmix|tsl|sim, params, status, inputs[] }
 Input         { sourceId, key, longName, shortName }            // discovered
-Station       { id(uuid), number(1..99), name, color,
+Station       { id(uuid), number(1..99), name,
                 showOnTally, commsEnabled,
                 bindings: [ { sourceId, inputKey, bus? } ] }
 Client        { clientId (persisted token), stationNumber?, audioReady, lastSeen, rtt, ip }

@@ -42,6 +42,46 @@ Item {
             compare(testCore.chat.at(0).station, 4)
         }
 
+        function test_targetedAndGroupMessages() {
+            testCore.clearChat()
+            tryCompare(testCore.chat, "count", 0)
+
+            page.selected = []
+            page.toggle(2)
+            page.toggle(3)
+            compare(page.selected, [2, 3])
+            compare(page.recipientText(), "2 stations")
+            const field = findChild(page, "messageField")
+            field.text = "Tighter"
+            page.send()
+            compare(field.text, "")
+            tryCompare(testCore.chat, "count", 2) // one message per station
+            compare(testCore.chat.at(0).station, 2)
+            compare(testCore.chat.at(0).waitingFor, [2])
+            compare(testCore.chat.at(0).toAll, false)
+            tryCompare(testCore, "unackedTotal", 2)
+            tryVerify(() => testCore.stations.at(1).unacked === 1)
+
+            page.selected = []
+            compare(page.recipientText(), "Everyone")
+            field.text = "Everyone standby"
+            page.send()
+            tryCompare(testCore.chat, "count", 3)
+            const all = testCore.chat.at(2)
+            verify(all.toAll)
+            compare(all.waitingFor, [1, 2, 3, 4])
+
+            // Blank messages are not sent.
+            field.text = "   "
+            page.send()
+            wait(100)
+            compare(testCore.chat.count, 3)
+
+            testCore.clearChat()
+            tryCompare(testCore.chat, "count", 0)
+            tryCompare(testCore, "unackedTotal", 0)
+        }
+
         function test_tilesSurviveSnapshots() {
             // Snapshots arrive all the time; a tile must be updated, not rebuilt.
             const grid = findChild(page, "stationGrid")

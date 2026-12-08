@@ -7,7 +7,6 @@
 #include <QObject>
 #include <QQmlEngine>
 #include <QThread>
-#include <QUrl>
 #include <QVariantList>
 
 /**
@@ -23,13 +22,14 @@ class CoreHost : public QObject {
     QML_NAMED_ELEMENT(CoreHost)
     QML_UNCREATABLE("Created by main.cpp")
 
-    /** uid, number, name, customName, color, tally, showOnTally, commsEnabled,
+    /** uid, number, name, customName, tally, showOnTally, commsEnabled,
      *  bindings [{source, input}], bindingText, devices, audioDevices, unacked */
     Q_PROPERTY(RowModel *stations READ stations CONSTANT)
     /** sourceId, type, typeName, name, isEnabled, summary, params, status, detail, inputCount */
     Q_PROPERTY(RowModel *sources READ sources CONSTANT)
     /** connectionId, address, v2, clientId, station, stationName, audioReady, rttMs, connectedAt */
-    Q_PROPERTY(RowModel *clients READ clients CONSTANT)
+    /** Remotes (phones, tablets) connected now. */
+    Q_PROPERTY(int remoteCount READ remoteCount NOTIFY changed)
     /** messageId, text, fromOperator, station, stationName, toAll, ackedBy, waitingFor, createdAt */
     Q_PROPERTY(RowModel *chat READ chat CONSTANT)
 
@@ -53,7 +53,7 @@ public:
 
     RowModel *stations() { return &m_stations; }
     RowModel *sources() { return &m_sources; }
-    RowModel *clients() { return &m_clients; }
+    [[nodiscard]] int remoteCount() const { return static_cast<int>(m_snapshot.clients.size()); }
     RowModel *chat() { return &m_chat; }
     [[nodiscard]] QStringList remoteUrls() const { return m_snapshot.remoteUrls; }
     [[nodiscard]] int webPort() const { return m_snapshot.webPort; }
@@ -70,7 +70,7 @@ public:
     Q_INVOKABLE void clearChat();
 
     // ---- Stations -----------------------------------------------------------
-    /** Add (no uid) or replace a station: {uid, number, name, color, showOnTally, commsEnabled, bindings}. */
+    /** Add (no uid) or replace a station: {uid, number, name, showOnTally, commsEnabled, bindings}. */
     Q_INVOKABLE void saveStation(const QVariantMap &station);
     Q_INVOKABLE void removeStation(const QString &id);
     Q_INVOKABLE void setStationFlags(int number, bool showOnTally, bool commsEnabled);
@@ -82,29 +82,21 @@ public:
     // ---- Sources ------------------------------------------------------------
     /**
      * Switcher types the admin can add, with the settings each one takes:
-     * [{type, name, description, params: [{key, label, kind, defaultValue,
-     * min, max, choices: [{value, label}], placeholder, help, showIfKey,
-     * showIfValue}]}]. kind: text | host | port | int | password | choice.
+     * [{type, name, params: [{key, label, kind, defaultValue, min, max,
+     * choices: [{value, label}], placeholder, showIfKey, showIfValue}]}]. kind: text | host | port | int | password | choice.
      */
     Q_INVOKABLE QVariantList sourceTypes() const;
     /** Add (no sourceId) or replace a source: {sourceId, type, name, isEnabled, params}. */
     Q_INVOKABLE void saveSource(const QVariantMap &source);
     Q_INVOKABLE void removeSource(const QString &id);
-    Q_INVOKABLE void restartSources();
+    Q_INVOKABLE void restartSource(const QString &id);
 
-    // ---- Devices and settings ----------------------------------------------
-    /** station 0: all cameras. */
-    Q_INVOKABLE void assignStation(int connectionId, int station);
-    Q_INVOKABLE void disconnectClient(int connectionId);
+    // ---- Settings ------------------------------------------------------------
     Q_INVOKABLE void setWebPort(int port);
-
-    /** Write a diagnostics bundle (JSON: versions, config, state, recent log). */
-    Q_INVOKABLE bool exportDiagnostics(const QUrl &file);
-    Q_INVOKABLE QString diagnosticsFileName() const;
 
 signals:
     void changed();
-    /** Something to tell the admin (a refused command, an export result). */
+    /** Something to tell the admin (a refused command). */
     void notice(const QString &message);
 
 private:
@@ -121,6 +113,5 @@ private:
     int m_unackedTotal = 0;
     RowModel m_stations;
     RowModel m_sources;
-    RowModel m_clients;
     RowModel m_chat;
 };

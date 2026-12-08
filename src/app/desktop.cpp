@@ -1,23 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "desktop.h"
 
-#include "logsink.h"
-
 #include <QCryptographicHash>
-#include <QDesktopServices>
 #include <QDir>
-#include <QClipboard>
 #include <QFileInfo>
-#include <QGuiApplication>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QMenu>
 #include <QSystemTrayIcon>
-#include <QUrl>
 
 using namespace Qt::StringLiterals;
 
-Desktop::Desktop(QString dataDir, QObject *parent) : QObject(parent), m_dataDir(std::move(dataDir)) {}
+Desktop::Desktop(QObject *parent) : QObject(parent) {}
 
 Desktop::~Desktop() = default;
 
@@ -96,35 +90,9 @@ void Desktop::setTrayToolTip(const QString &text)
         m_tray->setToolTip(text);
 }
 
-QString Desktop::logFile() const
-{
-    return LogSink::logFilePath();
-}
-
-void Desktop::openDataFolder() const
-{
-    QDesktopServices::openUrl(QUrl::fromLocalFile(m_dataDir));
-}
-
-void Desktop::openLogFolder() const
-{
-    const QString log = LogSink::logFilePath();
-    QDesktopServices::openUrl(QUrl::fromLocalFile(log.isEmpty() ? m_dataDir : QFileInfo(log).absolutePath()));
-}
-
 void Desktop::notify(const QString &title, const QString &message)
 {
     if (m_tray)
         m_tray->showMessage(title, message, QSystemTrayIcon::Information, 5000);
 }
 
-void Desktop::copyToClipboard(const QString &text) const
-{
-    QGuiApplication::clipboard()->setText(text);
-}
-
-QString Desktop::recentLog(int lines) const
-{
-    const QStringList all = LogSink::recentLines();
-    return all.mid(std::max<qsizetype>(0, all.size() - lines)).join(u'\n');
-}

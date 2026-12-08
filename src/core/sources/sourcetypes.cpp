@@ -19,7 +19,7 @@ namespace {
 
 QString tr(const char *text) { return QCoreApplication::translate("adv::SourceTypes", text); }
 
-SourceParam hostParam(const QString &placeholder, const QString &help, const QVariant &def = QString())
+SourceParam hostParam(const QString &placeholder, const QVariant &def = QString())
 {
     SourceParam p;
     p.key = u"host"_s;
@@ -27,11 +27,10 @@ SourceParam hostParam(const QString &placeholder, const QString &help, const QVa
     p.kind = SourceParam::Kind::Host;
     p.defaultValue = def;
     p.placeholder = placeholder;
-    p.help = help;
     return p;
 }
 
-SourceParam portParam(int def, const QString &help = QString())
+SourceParam portParam(int def)
 {
     SourceParam p;
     p.key = u"port"_s;
@@ -40,7 +39,6 @@ SourceParam portParam(int def, const QString &help = QString())
     p.defaultValue = def;
     p.min = 1;
     p.max = 65535;
-    p.help = help;
     return p;
 }
 
@@ -74,11 +72,9 @@ QList<SourceTypeInfo> buildTypes()
         SourceTypeInfo t;
         t.type = u"atem"_s;
         t.name = tr("Blackmagic ATEM");
-        t.description = tr("Any ATEM switcher on the network (UDP 9910).");
-        t.params.append(hostParam(u"192.168.10.240"_s, tr("The IP address shown in ATEM Setup.")));
+        t.params.append(hostParam(u"192.168.10.240"_s));
         t.params.append(choiceParam(u"meIndex"_s, tr("Mix effects bus"),
                                     {{0, tr("M/E 1")}, {1, tr("M/E 2")}, {2, tr("M/E 3")}, {3, tr("M/E 4")}}, 0));
-        t.params.last().help = tr("M/E 1 uses the switcher's own tally, including keyers and DSKs.");
         t.summary = [](const QVariantMap &p) {
             const QString host = p.value(u"host"_s).toString();
             return u"%1 · %2"_s.arg(host.isEmpty() ? tr("no address") : host,
@@ -91,8 +87,7 @@ QList<SourceTypeInfo> buildTypes()
         SourceTypeInfo t;
         t.type = u"vmix"_s;
         t.name = tr("vMix");
-        t.description = tr("vMix on this or another computer, through its TCP API (port 8099).");
-        t.params.append(hostParam(u"127.0.0.1"_s, tr("127.0.0.1 if vMix runs on this computer."), u"127.0.0.1"_s));
+        t.params.append(hostParam(u"127.0.0.1"_s, u"127.0.0.1"_s));
         t.params.append(portParam(vmix::kDefaultPort));
         t.summary = [](const QVariantMap &p) { return hostPort(p, vmix::kDefaultPort); };
         t.create = [] { return std::make_unique<VmixAdapter>(); };
@@ -102,15 +97,13 @@ QList<SourceTypeInfo> buildTypes()
         SourceTypeInfo t;
         t.type = u"obs"_s;
         t.name = tr("OBS Studio");
-        t.description = tr("OBS 28 or later, through obs-websocket (Tools → WebSocket Server Settings).");
-        t.params.append(hostParam(u"127.0.0.1"_s, tr("127.0.0.1 if OBS runs on this computer."), u"127.0.0.1"_s));
+        t.params.append(hostParam(u"127.0.0.1"_s, u"127.0.0.1"_s));
         t.params.append(portParam(obs::kDefaultPort));
         SourceParam password;
         password.key = u"password"_s;
         password.label = tr("Password");
         password.kind = SourceParam::Kind::Password;
         password.defaultValue = QString();
-        password.help = tr("From “Show Connect Info” in OBS. Leave empty if authentication is off.");
         t.params.append(password);
         t.summary = [](const QVariantMap &p) { return hostPort(p, obs::kDefaultPort); };
         t.create = [] { return std::make_unique<ObsAdapter>(); };
@@ -120,13 +113,12 @@ QList<SourceTypeInfo> buildTypes()
         SourceTypeInfo t;
         t.type = u"tsl"_s;
         t.name = tr("TSL UMD listener");
-        t.description = tr("Receives TSL 3.1 or 5.0 tally from a mixer, router or Companion.");
         t.params.append(choiceParam(u"protocol"_s, tr("Protocol"),
                                     {{u"tsl50"_s, tr("TSL 5.0")}, {u"tsl31"_s, tr("TSL 3.1")}}, u"tsl50"_s));
         t.params.append(choiceParam(u"transport"_s, tr("Transport"),
                                     {{u"udp"_s, tr("UDP")}, {u"tcp"_s, tr("TCP (the sender connects to AdvenTally)")}},
                                     u"udp"_s));
-        t.params.append(portParam(8900, tr("Point the sender at this computer's address and this port.")));
+        t.params.append(portParam(8900));
         auto v31 = [](SourceParam p) {
             p.showIfKey = u"protocol"_s;
             p.showIfValue = u"tsl31"_s;
@@ -142,7 +134,6 @@ QList<SourceTypeInfo> buildTypes()
                                  {u"text"_s, tr("Text tally")},
                                  {u"right"_s, tr("Right lamp")}},
                                 u"any"_s);
-        lamp.help = tr("Red means program, green preview, amber both.");
         lamp.showIfKey = u"protocol"_s;
         lamp.showIfValue = u"tsl50"_s;
         t.params.append(lamp);
@@ -153,7 +144,6 @@ QList<SourceTypeInfo> buildTypes()
         timeout.defaultValue = 0;
         timeout.min = 0;
         timeout.max = 3600;
-        timeout.help = tr("Seconds without data before tally shows as unknown. 0: never, for senders that only send changes.");
         t.params.append(timeout);
         t.summary = [](const QVariantMap &p) {
             return u"%1 · %2 %3"_s.arg(p.value(u"protocol"_s).toString() == "tsl31"_L1 ? tr("TSL 3.1") : tr("TSL 5.0"),
@@ -167,7 +157,6 @@ QList<SourceTypeInfo> buildTypes()
         SourceTypeInfo t;
         t.type = u"sim"_s;
         t.name = tr("Simulator");
-        t.description = tr("A pretend switcher for trying AdvenTally without hardware.");
         SourceParam inputs;
         inputs.key = u"inputs"_s;
         inputs.label = tr("Inputs");

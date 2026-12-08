@@ -12,7 +12,7 @@ test.describe('with a switcher', () => {
   test.beforeEach(async () => { t = await startTarget({ withMixer: true }) })
   test.afterEach(async () => { await t.stop() })
 
-  test('tally colours follow cuts and transitions', async ({ page }) => {
+  test('tally colors follow cuts and transitions', async ({ page }) => {
     await page.goto(t.httpUrl + '/')
     // Simulator: PGM 2 ("Camera 1"), PVW 3 ("Camera 2").
     await expect(tile(page, 'Camera 1')).toHaveClass(/program/)
@@ -85,7 +85,7 @@ test.describe('with a switcher', () => {
     await expect(tile(page, 'Camera 1')).toHaveClass(/program/)
   })
 
-  test('switcher lost: NO TALLY instead of stale colours, then recovery', async ({ page }) => {
+  test('switcher lost: NO TALLY instead of stale colors, then recovery', async ({ page }) => {
     test.setTimeout(45_000)
     await page.goto(t.httpUrl + '/')
     await expect(tile(page, 'Camera 1')).toHaveClass(/program/)

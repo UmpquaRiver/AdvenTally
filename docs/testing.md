@@ -75,7 +75,7 @@ Rows returned by `RowModel.at()` and `get()` are copies. Poll them with `tryVeri
 
 `tests/e2e/` uses Playwright to load the real web remote from the C++ core (in `--test-mode`, with the ATEM simulator) and check what an operator sees and does:
 
-- tally colours through cuts and transitions;
+- tally colors through cuts and transitions;
 - acknowledging an admin message;
 - sending a message from the chat sheet;
 - the admin assigning a station, and disconnecting the remote until it is tapped;

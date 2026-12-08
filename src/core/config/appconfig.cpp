@@ -2,7 +2,6 @@
 #include "config/appconfig.h"
 
 #include <QJsonArray>
-#include <QRegularExpression>
 #include <QSet>
 
 #include <algorithm>
@@ -109,13 +108,6 @@ AppConfig defaultConfig()
     return cfg;
 }
 
-QString normalizeColor(const QString &color)
-{
-    static const QRegularExpression re(u"^#[0-9a-fA-F]{6}$"_s);
-    const QString c = color.trimmed();
-    return re.match(c).hasMatch() ? c.toLower() : QString();
-}
-
 std::optional<AppConfig> configFromJson(const QJsonObject &json, QString *error)
 {
     const int version = json.value("schemaVersion"_L1).toInt(-1);
@@ -157,7 +149,6 @@ std::optional<AppConfig> configFromJson(const QJsonObject &json, QString *error)
         st.name = o.value("name"_L1).toString();
         st.showOnTally = o.value("showOnTally"_L1).toBool(true);
         st.commsEnabled = o.value("commsEnabled"_L1).toBool(true);
-        st.color = normalizeColor(o.value("color"_L1).toString());
         for (const auto &b : o.value("bindings"_L1).toArray()) {
             const QJsonObject bo = b.toObject();
             Binding binding{bo.value("source"_L1).toString(), bo.value("input"_L1).toString()};
@@ -210,8 +201,6 @@ QJsonObject configToJson(const AppConfig &cfg)
             {"commsEnabled"_L1, st.commsEnabled},
             {"bindings"_L1, bindings},
         };
-        if (!st.color.isEmpty())
-            o.insert("color"_L1, st.color);
         stations.append(o);
     }
 

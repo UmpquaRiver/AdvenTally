@@ -7,7 +7,6 @@
 #include <QMutex>
 
 #include <cstdio>
-#include <deque>
 
 using namespace Qt::StringLiterals;
 
@@ -19,7 +18,6 @@ struct State {
     QMutex mutex;
     QtMessageHandler previous = nullptr;
     QFile file;
-    std::deque<QString> ring;
 };
 
 State &state()
@@ -61,9 +59,6 @@ void handler(QtMsgType type, const QMessageLogContext &context, const QString &m
     State &s = state();
     {
         QMutexLocker lock(&s.mutex);
-        s.ring.push_back(line);
-        while (s.ring.size() > static_cast<std::size_t>(kRingLines))
-            s.ring.pop_front();
         if (s.file.isOpen()) {
             s.file.write(line.toUtf8());
             s.file.write("\n");
@@ -100,20 +95,6 @@ void uninstall()
     qInstallMessageHandler(s.previous);
     QMutexLocker lock(&s.mutex);
     s.file.close();
-}
-
-QStringList recentLines()
-{
-    State &s = state();
-    QMutexLocker lock(&s.mutex);
-    return {s.ring.begin(), s.ring.end()};
-}
-
-QString logFilePath()
-{
-    State &s = state();
-    QMutexLocker lock(&s.mutex);
-    return s.file.fileName();
 }
 
 } // namespace LogSink

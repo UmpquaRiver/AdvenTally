@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Switchers: add, edit, enable and remove the sources tally comes from.
+// Switchers: the sources tally comes from. A list on the left; the selected
+// switcher's settings on the right.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -10,150 +11,207 @@ Page {
 
     required property CoreHost core
 
+    /** The switcher shown on the right; empty while adding or with none. */
+    property string selectedId
+    property bool adding
+    property bool selectNewest
+
+    function indexOf(id) {
+        for (let i = 0; i < core.sources.count; ++i)
+            if (core.sources.at(i).sourceId === id)
+                return i
+        return -1
+    }
+    function select(id) {
+        adding = false
+        selectedId = id
+        editor.openFor(id.length > 0 ? core.sources.get(id) : {})
+    }
+    function startAdding() {
+        adding = true
+        selectedId = ""
+        editor.openFor({})
+    }
+    function save() {
+        if (adding)
+            selectNewest = true
+        editor.save()
+    }
+    /** Keeps a valid selection as switchers come and go. */
+    function syncSelection() {
+        if (selectNewest && core.sources.count > 0) {
+            selectNewest = false
+            select(core.sources.at(core.sources.count - 1).sourceId)
+        } else if (!adding && indexOf(selectedId) < 0) {
+            select(core.sources.count > 0 ? core.sources.at(0).sourceId : "")
+        }
+    }
+
+    Connections {
+        target: page.core.sources
+        function onCountChanged() { page.syncSelection() }
+    }
+    Component.onCompleted: syncSelection()
+
     background: Rectangle { color: Theme.window }
     padding: Theme.pad
 
-    ColumnLayout {
+    RowLayout {
         anchors.fill: parent
-        spacing: Theme.gap
+        spacing: Theme.pad
 
-        PageHeader {
-            Layout.fillWidth: true
+        // ---- List ----
+        Panel {
+            Layout.preferredWidth: 300
+            Layout.fillHeight: true
             title: qsTr("Switchers")
-            subtitle: qsTr("Where tally comes from. Stations follow inputs on one or more switchers.")
-            Button {
-                text: qsTr("Reconnect all")
-                enabled: page.core.sources.count > 0
-                onClicked: page.core.restartSources()
+            padding: 1
+
+            actions: [
+                Button {
+                    text: qsTr("Add switcher")
+                    onClicked: page.startAdding()
+                },
+                Button {
+                    text: qsTr("Remove…")
+                    enabled: page.selectedId.length > 0
+                    onClicked: confirmRemove.open()
+                }
+            ]
+
+            Label {
+                anchors.centerIn: parent
+                visible: page.core.sources.count === 0 && !page.adding
+                text: qsTr("No switchers yet.")
+                color: Theme.textMuted
             }
-            Button {
-                text: qsTr("Add switcher…")
-                highlighted: true
-                onClicked: dialog.openFor({})
+
+            ListView {
+                id: list
+                anchors.fill: parent
+                clip: true
+                model: page.core.sources
+                currentIndex: page.core.sources.count >= 0 ? page.indexOf(page.selectedId) : -1
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar {}
+
+                delegate: ListRow {
+                    id: row
+                    required property string sourceId
+                    required property string typeName
+                    required property string name
+                    required property bool isEnabled
+                    required property string summary
+                    required property string status
+                    required property string detail
+                    required property int inputCount
+                    selected: page.selectedId === sourceId
+                    onClicked: page.select(sourceId)
+                    Accessible.name: name
+
+                    contentItem: RowLayout {
+                        spacing: 10
+                        StatusDot {
+                            dotColor: row.isEnabled ? Theme.statusColor(row.status) : Theme.idle
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            Label {
+                                text: row.name
+                                font.weight: Font.Bold
+                                color: Theme.text
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                            Label {
+                                text: row.typeName
+                                color: Theme.textMuted
+                                font.pixelSize: Theme.fontSmall
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+                    }
+                }
             }
         }
 
-        Label {
-            visible: page.core.sources.count === 0
-            text: qsTr("No switchers. Add one to get tally.")
-            color: Theme.textMuted
-        }
-
-        ListView {
-            id: list
+        // ---- Settings of the selected switcher ----
+        Panel {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            clip: true
-            spacing: 10
-            model: page.core.sources
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {}
+            title: qsTr("Configuration")
+            padding: 0
 
-            delegate: Rectangle {
-                id: card
-                required property string sourceId
-                required property string type
-                required property string typeName
-                required property string name
-                required property bool isEnabled
-                required property string summary
-                required property string status
-                required property string detail
-                required property int inputCount
+            Label {
+                anchors.centerIn: parent
+                visible: !page.adding && page.selectedId.length === 0
+                text: qsTr("Add a switcher to get tally.")
+                color: Theme.textMuted
+            }
 
-                width: ListView.view.width - 14
-                implicitHeight: content.implicitHeight + 28
-                radius: Theme.radius
-                color: Theme.surface
-                border.color: Theme.border
+            ColumnLayout {
+                anchors.fill: parent
+                visible: page.adding || page.selectedId.length > 0
+                spacing: 0
 
+                ScrollView {
+                    id: scroller
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentWidth: availableWidth
+                    clip: true
+
+                    SourceEditor {
+                        id: editor
+                        objectName: "sourceEditor"
+                        core: page.core
+                        liveRow: page.adding ? null : list.currentItem
+                        onReconnectClicked: page.core.restartSource(page.selectedId)
+                        x: 16
+                        y: 16
+                        width: Math.min(620, scroller.availableWidth - 32)
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 1
+                    color: Theme.border
+                }
                 RowLayout {
-                    id: content
-                    anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 14
-
-                    StatusDot {
-                        dotColor: Theme.statusColor(card.status)
-                        implicitWidth: 14
-                        implicitHeight: 14
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 2
-                        RowLayout {
-                            spacing: 8
-                            Label {
-                                text: card.name
-                                font.pixelSize: 16
-                                font.weight: Font.DemiBold
-                                color: Theme.text
-                            }
-                            Label {
-                                text: card.typeName
-                                color: Theme.textMuted
-                            }
-                        }
-                        Label {
-                            text: card.summary
-                            visible: text.length > 0
-                            color: Theme.textMuted
-                        }
-                        Label {
-                            text: Theme.statusLabel(card.status)
-                                  + (card.detail.length > 0 ? " · " + card.detail : "")
-                                  + (card.status === "connected" ? qsTr(" · %n input(s)", "", card.inputCount) : "")
-                            color: card.status === "failed" ? Theme.bad : Theme.text
-                            wrapMode: Text.WordWrap
-                            Layout.fillWidth: true
-                        }
-                    }
-                    Switch {
-                        checked: card.isEnabled
-                        text: card.isEnabled ? qsTr("On") : qsTr("Off")
-                        Accessible.name: qsTr("Enable %1").arg(card.name)
-                        onToggled: {
-                            const r = page.core.sources.get(card.sourceId)
-                            r.isEnabled = checked
-                            page.core.saveSource(r)
-                        }
+                    Layout.fillWidth: true
+                    Layout.margins: 10
+                    spacing: 8
+                    Item { Layout.fillWidth: true }
+                    Button {
+                        text: qsTr("Cancel")
+                        visible: page.adding
+                        onClicked: page.select(page.core.sources.count > 0 ? page.core.sources.at(0).sourceId : "")
                     }
                     Button {
-                        text: qsTr("Edit…")
-                        onClicked: dialog.openFor(page.core.sources.get(card.sourceId))
-                    }
-                    Button {
-                        text: qsTr("Remove…")
-                        onClicked: {
-                            confirmRemove.sourceId = card.sourceId
-                            confirmRemove.sourceName = card.name
-                            confirmRemove.open()
-                        }
+                        objectName: "saveButton"
+                        text: page.adding ? qsTr("Add") : qsTr("Save")
+                        highlighted: true
+                        enabled: editor.canSave
+                        onClicked: page.save()
                     }
                 }
             }
         }
     }
 
-    SourceDialog {
-        id: dialog
-        objectName: "sourceDialog"
-        core: page.core
-        anchors.centerIn: parent
-    }
-
     Dialog {
         id: confirmRemove
-        property string sourceId
-        property string sourceName
         anchors.centerIn: parent
         modal: true
-        title: qsTr("Remove %1?").arg(sourceName)
+        title: qsTr("Remove %1?").arg(list.currentItem ? list.currentItem.name : "")
         standardButtons: Dialog.Yes | Dialog.Cancel
         Label {
             text: qsTr("Stations lose their bindings to this switcher.")
             color: Theme.text
         }
-        onAccepted: page.core.removeSource(sourceId)
+        onAccepted: page.core.removeSource(page.selectedId)
     }
 }

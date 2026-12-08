@@ -2,7 +2,7 @@
 # app and the QML tests (tests/qml) use the very same module.
 qt_add_library(adventally_ui STATIC)
 
-# Theme is a QML singleton (colours shared by every screen).
+# Theme is a QML singleton (colors shared by every screen).
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(adventally_ui
@@ -16,8 +16,6 @@ qt_add_qml_module(adventally_ui
         desktop.cpp
         logsink.h
         logsink.cpp
-        permissionprobe.h
-        permissionprobe.cpp
         qrimageprovider.h
         qrimageprovider.cpp
         rowmodel.h
@@ -27,14 +25,15 @@ qt_add_qml_module(adventally_ui
         qml/Theme.qml
         qml/StationTile.qml
         qml/LivePage.qml
-        qml/CommsPage.qml
         qml/SourcesPage.qml
-        qml/SourceDialog.qml
+        qml/SourceEditor.qml
         qml/StationsPage.qml
-        qml/StationDialog.qml
-        qml/DevicesPage.qml
+        qml/StationEditor.qml
         qml/SettingsPage.qml
-        qml/PageHeader.qml
+        qml/Panel.qml
+        qml/ListRow.qml
+        qml/Check.qml
+        qml/Radio.qml
         qml/StatusDot.qml
 )
 

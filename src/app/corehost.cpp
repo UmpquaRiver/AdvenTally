@@ -1,16 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "corehost.h"
 
-#include "logsink.h"
 #include "sources/sourcetypes.h"
-#include "version.h"
 
-#include <QFile>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QSaveFile>
 #include <QSet>
-#include <QSysInfo>
 #include <QVariantMap>
 
 using namespace Qt::StringLiterals;
@@ -36,17 +29,15 @@ QVariantList intList(const QList<int> &values)
 
 CoreHost::CoreHost(QObject *parent)
     : QObject(parent),
-      m_stations("uid", {"number", "name", "customName", "color", "tally", "showOnTally", "commsEnabled",
+      m_stations("uid", {"number", "name", "customName", "tally", "showOnTally", "commsEnabled",
                         "bindings", "bindingText", "devices", "audioDevices", "unacked"}),
       m_sources("sourceId", {"type", "typeName", "name", "isEnabled", "summary", "params", "status", "detail",
                        "inputCount"}),
-      m_clients("connectionId", {"address", "v2", "clientId", "station", "stationName", "audioReady", "rttMs",
-                       "connectedAt"}),
       m_chat("messageId", {"text", "fromOperator", "station", "stationName", "toAll", "ackedBy", "waitingFor",
                     "createdAt"})
 {
     m_thread.setObjectName(u"core"_s);
-    for (RowModel *m : {&m_stations, &m_sources, &m_clients, &m_chat})
+    for (RowModel *m : {&m_stations, &m_sources, &m_chat})
         QQmlEngine::setObjectOwnership(m, QQmlEngine::CppOwnership);
 }
 
@@ -185,7 +176,6 @@ void CoreHost::apply(const CoreSnapshot &snap)
             {u"number"_s, view.number},
             {u"name"_s, view.name},
             {u"customName"_s, st->name},
-            {u"color"_s, st->color},
             {u"tally"_s, QString(toWireName(view.state))},
             {u"showOnTally"_s, view.showOnTally},
             {u"commsEnabled"_s, view.commsEnabled},
@@ -214,27 +204,9 @@ void CoreHost::apply(const CoreSnapshot &snap)
         });
     }
 
-    // ---- Clients ----
-    QList<QVariantMap> clientRows;
-    for (const auto &c : snap.clients) {
-        const int station = c.stationNumber.value_or(0);
-        clientRows.append({
-            {u"connectionId"_s, c.connectionId},
-            {u"address"_s, c.address},
-            {u"v2"_s, c.v2},
-            {u"clientId"_s, c.clientId},
-            {u"station"_s, station},
-            {u"stationName"_s, station ? stationLabel(station) : tr("All cameras")},
-            {u"audioReady"_s, c.audioReady},
-            {u"rttMs"_s, c.rttMs},
-            {u"connectedAt"_s, c.connectedAt.toLocalTime()},
-        });
-    }
-
     m_chat.setRows(std::move(chatRows));
     m_stations.setRows(std::move(stationRows));
     m_sources.setRows(std::move(sourceRows));
-    m_clients.setRows(std::move(clientRows));
     emit changed();
 }
 
@@ -266,7 +238,6 @@ void CoreHost::saveStation(const QVariantMap &map)
     st.id = QUuid::fromString(map.value(u"uid"_s).toString());
     st.number = map.value(u"number"_s).toInt();
     st.name = map.value(u"name"_s).toString();
-    st.color = map.value(u"color"_s).toString();
     st.showOnTally = map.value(u"showOnTally"_s, true).toBool();
     st.commsEnabled = map.value(u"commsEnabled"_s, true).toBool();
     for (const auto &b : map.value(u"bindings"_s).toList()) {
@@ -334,7 +305,6 @@ QVariantList CoreHost::sourceTypes() const
                 {u"max"_s, p.max},
                 {u"choices"_s, choices},
                 {u"placeholder"_s, p.placeholder},
-                {u"help"_s, p.help},
                 {u"showIfKey"_s, p.showIfKey},
                 {u"showIfValue"_s, p.showIfValue},
             });
@@ -342,7 +312,6 @@ QVariantList CoreHost::sourceTypes() const
         out.append(QVariantMap{
             {u"type"_s, t.type},
             {u"name"_s, t.name},
-            {u"description"_s, t.description},
             {u"params"_s, params},
         });
     }
@@ -370,24 +339,12 @@ void CoreHost::removeSource(const QString &id)
     onCore([core = m_core, id] { core->removeSource(id); });
 }
 
-void CoreHost::restartSources()
+void CoreHost::restartSource(const QString &id)
 {
-    onCore([core = m_core] { core->restartSources(); });
+    onCore([core = m_core, id] { core->restartSource(id); });
 }
 
-// ---- Devices and settings ----------------------------------------------------
-
-void CoreHost::assignStation(int connectionId, int station)
-{
-    onCore([core = m_core, connectionId, station] {
-        core->assignClientStation(connectionId, station > 0 ? std::optional<int>(station) : std::nullopt);
-    });
-}
-
-void CoreHost::disconnectClient(int connectionId)
-{
-    onCore([core = m_core, connectionId] { core->disconnectClient(connectionId); });
-}
+// ---- Settings ------------------------------------------------------------------
 
 void CoreHost::setWebPort(int port)
 {
@@ -398,56 +355,3 @@ void CoreHost::setWebPort(int port)
     onCore([core = m_core, port = static_cast<quint16>(port)] { core->setWebPort(port); });
 }
 
-QString CoreHost::diagnosticsFileName() const
-{
-    return u"adventally-diagnostics-%1.json"_s.arg(QDateTime::currentDateTime().toString(u"yyyyMMdd-HHmmss"_s));
-}
-
-bool CoreHost::exportDiagnostics(const QUrl &file)
-{
-    const CoreSnapshot &snap = m_snapshot;
-    QJsonArray sources;
-    for (const auto &s : snap.sources) {
-        QJsonArray inputs;
-        for (const auto &in : s.inputs)
-            inputs.append(QJsonObject{{"key"_L1, in.key}, {"name"_L1, in.longName}});
-        sources.append(QJsonObject{{"id"_L1, s.config.id}, {"status"_L1, statusName(s.status)},
-                                   {"detail"_L1, s.detail}, {"inputs"_L1, inputs}});
-    }
-    QJsonArray clients;
-    for (const auto &c : snap.clients)
-        clients.append(QJsonObject{{"address"_L1, c.address}, {"v2"_L1, c.v2},
-                                   {"station"_L1, c.stationNumber ? QJsonValue(*c.stationNumber) : QJsonValue()},
-                                   {"audioReady"_L1, c.audioReady}, {"rttMs"_L1, c.rttMs},
-                                   {"connectedAt"_L1, c.connectedAt.toString(Qt::ISODate)}});
-    QJsonArray tally;
-    for (const auto &s : snap.tally.stations)
-        tally.append(QJsonObject{{"number"_L1, s.number}, {"name"_L1, s.name},
-                                 {"state"_L1, QString(toWireName(s.state))}});
-
-    const QJsonObject doc{
-        {"generatedAt"_L1, QDateTime::currentDateTime().toString(Qt::ISODate)},
-        {"app"_L1, QJsonObject{{"version"_L1, QString(kVersion)}, {"qt"_L1, QString::fromLatin1(qVersion())}}},
-        {"system"_L1, QJsonObject{{"os"_L1, QSysInfo::prettyProductName()},
-                                  {"kernel"_L1, QSysInfo::kernelType() + u' ' + QSysInfo::kernelVersion()},
-                                  {"cpu"_L1, QSysInfo::currentCpuArchitecture()}}},
-        {"webPort"_L1, snap.webPort},
-        {"remoteUrls"_L1, QJsonArray::fromStringList(snap.remoteUrls)},
-        {"warning"_L1, snap.warning},
-        {"startError"_L1, m_startError},
-        {"config"_L1, configToJson(snap.config)},
-        {"sources"_L1, sources},
-        {"tally"_L1, tally},
-        {"clients"_L1, clients},
-        {"chatMessages"_L1, snap.chat.size()},
-        {"log"_L1, QJsonArray::fromStringList(LogSink::recentLines())},
-    };
-
-    QSaveFile out(file.isLocalFile() ? file.toLocalFile() : file.toString());
-    if (!out.open(QIODevice::WriteOnly) || out.write(QJsonDocument(doc).toJson()) < 0 || !out.commit()) {
-        emit notice(tr("Could not save diagnostics: %1").arg(out.errorString()));
-        return false;
-    }
-    emit notice(tr("Diagnostics saved to %1").arg(out.fileName()));
-    return true;
-}

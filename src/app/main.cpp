@@ -91,9 +91,9 @@ int main(int argc, char *argv[])
     parser.addOption(screenshot);
     const QCommandLineOption smokeDelay(u"smoke-delay"_s, u"With --smoke-test: wait <ms> before capturing."_s, u"ms"_s, u"0"_s);
     parser.addOption(smokeDelay);
-    const QCommandLineOption pageOpt(u"page"_s, u"Open on this screen (live, comms, sources, stations, devices, settings)."_s, u"name"_s);
+    const QCommandLineOption pageOpt(u"page"_s, u"Open on this screen (live, sources, stations, settings)."_s, u"name"_s);
     parser.addOption(pageOpt);
-    const QCommandLineOption themeOpt(u"theme"_s, u"Colour theme for this run: system, light or dark."_s, u"name"_s);
+    const QCommandLineOption themeOpt(u"theme"_s, u"Color theme for this run: system, light or dark."_s, u"name"_s);
     parser.addOption(themeOpt);
     const QCommandLineOption configOpt(u"config"_s, u"Use this config.json (chat.json goes next to it)."_s, u"file"_s);
     parser.addOption(configOpt);
@@ -118,7 +118,7 @@ int main(int argc, char *argv[])
     if (const uint p = parser.value(portOpt).toUInt(); p > 0 && p < 65536)
         options.port = static_cast<quint16>(p);
 
-    Desktop desktop(dataDir);
+    Desktop desktop;
     if (!smoke && !desktop.claimSingleInstance(Desktop::instanceKey(options.configPath))) {
         std::puts("AdvenTally is already running; showing its window.");
         return 0;

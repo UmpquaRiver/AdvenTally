@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Settings: web port, appearance, window behaviour, diagnostics, about.
-import QtCore
+// Settings: web port, appearance, window behaviour, about.
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Dialogs
 import QtQuick.Layouts
 
 Page {
@@ -16,46 +14,18 @@ Page {
     property string themeMode: "system"
     property bool closeToTray: true
 
-    readonly property string firewallHint: {
-        const port = core.webPort > 0 ? core.webPort : core.configuredPort
-        switch (Qt.platform.os) {
-        case "windows":
-            return qsTr("The installer allows AdvenTally through Windows Defender Firewall. If phones cannot connect, allow AdvenTally on private networks: Windows Security → Firewall & network protection → Allow an app through firewall.")
-        case "osx":
-            return qsTr("macOS asks once whether AdvenTally may use the local network. If phones or the switcher cannot connect, turn AdvenTally on in System Settings → Privacy & Security → Local Network.")
-        default:
-            return qsTr("If a firewall is active, open the port for phones, e.g. “sudo ufw allow %1/tcp” (Ubuntu) or “sudo firewall-cmd --permanent --add-port=%1/tcp && sudo firewall-cmd --reload” (Fedora).").arg(port)
-        }
-    }
-
     background: Rectangle { color: Theme.window }
     padding: Theme.pad
 
-    component Section: Rectangle {
-        default property alias content: body.data
-        property string title
+    component Section: Panel {
+        default property alias body: column.data
         Layout.fillWidth: true
-        implicitHeight: body.implicitHeight + titleLabel.implicitHeight + 40
-        radius: Theme.radius
-        color: Theme.surface
-        border.color: Theme.border
-        Label {
-            id: titleLabel
-            x: 16
-            y: 14
-            text: parent.title
-            font.pixelSize: 16
-            font.weight: Font.DemiBold
-            color: Theme.text
-        }
+        padding: 12
+        contentHeight: column.implicitHeight
         ColumnLayout {
-            id: body
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: titleLabel.bottom
-            anchors.margins: 16
-            anchors.topMargin: 10
-            spacing: 10
+            id: column
+            width: parent.width
+            spacing: 8
         }
     }
 
@@ -69,9 +39,36 @@ Page {
             width: scroller.availableWidth
             spacing: Theme.gap
 
-            PageHeader {
-                Layout.fillWidth: true
-                title: qsTr("Settings")
+            // Phones scan this to open the tally page (one code per network address).
+            Section {
+                title: qsTr("Scan to connect")
+                visible: page.core.webPort > 0 && page.core.remoteUrls.length > 0
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 12
+                    Repeater {
+                        model: page.core.webPort > 0 ? page.core.remoteUrls : []
+                        delegate: Rectangle {
+                            id: qr
+                            required property string modelData
+                            objectName: "qrCode"
+                            // A white quiet zone around the code, so it scans on dark too.
+                            width: code.width + 24
+                            height: code.height + 24
+                            color: "#ffffff"
+                            radius: Theme.radius
+                            // Shown at its own size: whole pixels per module stay sharp.
+                            Image {
+                                id: code
+                                anchors.centerIn: parent
+                                smooth: false
+                                sourceSize: Qt.size(184, 184)
+                                source: "image://qr/" + encodeURIComponent(qr.modelData)
+                                Accessible.name: qsTr("QR code for %1").arg(qr.modelData)
+                            }
+                        }
+                    }
+                }
             }
 
             Section {
@@ -94,23 +91,6 @@ Page {
                         enabled: portBox.value !== page.core.webPort
                         onClicked: page.core.setWebPort(portBox.value)
                     }
-                    Label {
-                        text: page.core.webPort > 0 ? qsTr("Serving on port %1").arg(page.core.webPort)
-                                                    : qsTr("Not serving")
-                        color: page.core.webPort > 0 ? Theme.textMuted : Theme.bad
-                    }
-                }
-                Label {
-                    text: qsTr("Remotes connected now keep working; new ones use the new port. Ports below 1024 may need administrator rights.")
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    Layout.fillWidth: true
-                }
-                Label {
-                    text: page.firewallHint
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    Layout.fillWidth: true
                 }
             }
 
@@ -122,7 +102,7 @@ Page {
                         model: [{ key: "system", label: qsTr("Match system") },
                                 { key: "light", label: qsTr("Light") },
                                 { key: "dark", label: qsTr("Dark") }]
-                        RadioButton {
+                        Radio {
                             required property var modelData
                             text: modelData.label
                             checked: page.themeMode === modelData.key
@@ -134,7 +114,7 @@ Page {
 
             Section {
                 title: qsTr("Window")
-                CheckBox {
+                Check {
                     text: qsTr("Keep running in the tray when the window is closed")
                     enabled: page.desktop.trayAvailable
                     checked: page.closeToTray && page.desktop.trayAvailable
@@ -148,69 +128,6 @@ Page {
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
-                }
-                Label {
-                    text: qsTr("Shortcuts: Ctrl+1 … Ctrl+6 switch screens, Ctrl+L writes a message, Esc clears the Live selection.")
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    Layout.fillWidth: true
-                }
-            }
-
-            Section {
-                title: qsTr("Diagnostics")
-                Label {
-                    text: qsTr("If something goes wrong, export a diagnostics file and attach it to a bug report. It contains your configuration, the state of switchers and remotes (including IP addresses), and the recent log.")
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    Layout.fillWidth: true
-                }
-                RowLayout {
-                    spacing: 8
-                    Button {
-                        text: qsTr("Export diagnostics…")
-                        onClicked: {
-                            saveDialog.selectedFile = saveDialog.currentFolder + "/" + page.core.diagnosticsFileName()
-                            saveDialog.open()
-                        }
-                    }
-                    Button {
-                        text: qsTr("Open log folder")
-                        onClicked: page.desktop.openLogFolder()
-                    }
-                    Button {
-                        text: qsTr("Open data folder")
-                        onClicked: page.desktop.openDataFolder()
-                    }
-                    Button {
-                        text: qsTr("Check permissions…")
-                        onClicked: permissions.open()
-                    }
-                }
-                RowLayout {
-                    Label {
-                        text: qsTr("Recent log")
-                        color: Theme.text
-                        font.weight: Font.DemiBold
-                        Layout.fillWidth: true
-                    }
-                    ToolButton {
-                        text: qsTr("Refresh")
-                        onClicked: logView.text = page.desktop.recentLog()
-                    }
-                }
-                ScrollView {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 200
-                    TextArea {
-                        id: logView
-                        readOnly: true
-                        wrapMode: TextEdit.NoWrap
-                        font.family: "monospace"
-                        font.pixelSize: 11
-                        text: page.visible ? page.desktop.recentLog() : ""
-                        background: Rectangle { color: Theme.surfaceAlt; radius: 4 }
-                    }
                 }
             }
 
@@ -226,47 +143,12 @@ Page {
                 }
                 Label {
                     text: "<a href=\"https://github.com/UmpquaRiver/AdvenTally\">github.com/UmpquaRiver/AdvenTally</a>"
-                    textFormat: Text.RichText
+                    textFormat: Text.StyledText
                     onLinkActivated: (link) => Qt.openUrlExternally(link)
                     color: Theme.textMuted
+                    linkColor: Theme.focus
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
                 }
-            }
-        }
-    }
-
-    FileDialog {
-        id: saveDialog
-        fileMode: FileDialog.SaveFile
-        title: qsTr("Export diagnostics")
-        currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
-        nameFilters: [qsTr("JSON files (*.json)")]
-        defaultSuffix: "json"
-        onAccepted: page.core.exportDiagnostics(selectedFile)
-    }
-
-    // Phase 0 spike (c): do OS permissions survive an app update?
-    Dialog {
-        id: permissions
-        title: qsTr("Permission check")
-        anchors.centerIn: parent
-        modal: true
-        standardButtons: Dialog.Close
-
-        PermissionProbe { id: probe }
-
-        GridLayout {
-            columns: 2
-            columnSpacing: 16
-            Label { text: qsTr("Microphone"); color: Theme.text }
-            Label { text: probe.microphone; font.bold: true; color: Theme.text }
-            Label { text: qsTr("Local network"); color: Theme.text }
-            Label { text: probe.localNetwork; font.bold: true; color: Theme.text }
-            Button {
-                Layout.columnSpan: 2
-                Layout.fillWidth: true
-                text: qsTr("Check permissions")
-                onClicked: probe.run()
             }
         }
     }
