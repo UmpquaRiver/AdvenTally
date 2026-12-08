@@ -313,6 +313,17 @@ bool Gateway::disconnectClient(int connectionId)
     return true;
 }
 
+bool Gateway::sendToClient(int connectionId, const QJsonObject &message)
+{
+    const auto it = m_clients.find(connectionId);
+    if (it == m_clients.end() || !it->second->info.v2)
+        return false;
+    QJsonObject withVersion = message;
+    withVersion.insert("v"_L1, 2);
+    sendTo(*it->second, compact(withVersion));
+    return true;
+}
+
 void Gateway::drop(int connectionId)
 {
     const auto it = m_clients.find(connectionId);
@@ -477,6 +488,23 @@ void Gateway::handle(Client &client, const QJsonObject &msg)
             client.info.audioReady = ready;
             emit clientsChanged();
         }
+        return;
+    }
+    // ---- Push-to-talk signaling (see docs/protocol-v2.md) ----
+    if (type == "rtc.start"_L1) {
+        emit rtcRequested(client.info.connectionId);
+        return;
+    }
+    if (type == "rtc.answer"_L1) {
+        const QString sdp = msg.value("sdp"_L1).toString();
+        if (!sdp.isEmpty())
+            emit rtcAnswer(client.info.connectionId, sdp);
+        return;
+    }
+    if (type == "rtc.ice"_L1) {
+        const QString candidate = msg.value("candidate"_L1).toString().left(512);
+        if (!candidate.isEmpty())
+            emit rtcCandidate(client.info.connectionId, candidate, msg.value("mid"_L1).toString().left(32));
         return;
     }
     // Unknown types (and v1 admin messages such as saveCameras) are ignored.

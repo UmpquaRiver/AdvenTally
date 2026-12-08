@@ -45,12 +45,24 @@ qt_add_library(adventally_core STATIC
     sources/vmixadapter.h
     tally/tallyengine.cpp
     tally/tallyengine.h
+    talk/audiocapture.cpp
+    talk/audiocapture.h
+    talk/rtcpeers.cpp
+    talk/rtcpeers.h
+    talk/spscring.h
+    talk/talkservice.cpp
+    talk/talkservice.h
     version.h
 )
 add_library(AdvenTally::core ALIAS adventally_core)
 
 target_include_directories(adventally_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(adventally_core PUBLIC Qt6::Core Qt6::Network Qt6::HttpServer Qt6::WebSockets)
+# Push-to-talk (cmake/AudioDeps.cmake).
+target_link_libraries(adventally_core PRIVATE adventally_miniaudio opus datachannel-static)
+if(WIN32)
+    target_link_libraries(adventally_core PRIVATE MbedTLS::MbedTLS) # mbedtls_threading_set_alt
+endif()
 target_compile_definitions(adventally_core PUBLIC
     ADVENTALLY_VERSION="${PROJECT_VERSION}"
     QT_NO_CAST_FROM_ASCII

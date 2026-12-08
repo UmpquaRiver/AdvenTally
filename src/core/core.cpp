@@ -5,6 +5,8 @@
 #include "config/configstore.h"
 #include "sources/sourcemanager.h"
 #include "sources/sourcetypes.h"
+#include "talk/rtcpeers.h"
+#include "talk/talkservice.h"
 
 #include <QJsonArray>
 #include <QLoggingCategory>
@@ -95,6 +97,7 @@ Core::Core(Options options, QObject *parent)
       m_sources(new SourceManager(this)),
       m_chat(new MessageService(m_options.chatPath, this)),
       m_gateway(new Gateway(this)),
+      m_talk(new TalkService(this)),
       m_saveTimer(this),
       m_publishTimer(this)
 {
@@ -116,7 +119,23 @@ Core::Core(Options options, QObject *parent)
     });
     connect(m_gateway, &Gateway::operatorChat, m_chat, &MessageService::sendFromOperator);
     connect(m_gateway, &Gateway::operatorAck, m_chat, &MessageService::acknowledge);
-    connect(m_gateway, &Gateway::clientsChanged, this, &Core::schedulePublish);
+    connect(m_gateway, &Gateway::clientsChanged, this, &Core::onClientsChanged);
+
+    // Push-to-talk: WebRTC signaling rides on the remotes' WebSocket.
+    RtcPeers &peers = m_talk->peers();
+    connect(m_gateway, &Gateway::rtcRequested, &peers, &RtcPeers::open);
+    connect(m_gateway, &Gateway::rtcAnswer, &peers, &RtcPeers::setAnswer);
+    connect(m_gateway, &Gateway::rtcCandidate, &peers, &RtcPeers::addCandidate);
+    connect(&peers, &RtcPeers::offer, this, [this](int id, const QString &sdp) {
+        m_gateway->sendToClient(id, QJsonObject{{"type"_L1, u"rtc.offer"_s}, {"sdp"_L1, sdp}});
+        if (m_talk->talking())
+            sendTalkState();
+    });
+    connect(m_talk, &TalkService::talkingChanged, this, [this] {
+        sendTalkState();
+        schedulePublish();
+    });
+    connect(m_talk, &TalkService::failed, this, &Core::commandFailed);
 }
 
 Core::~Core()
@@ -143,7 +162,10 @@ bool Core::start(QString *error)
     publish();
 
     const quint16 port = m_options.port.value_or(m_config.webPort);
-    return m_gateway->listen(m_options.listenAddress, port, error);
+    if (!m_gateway->listen(m_options.listenAddress, port, error))
+        return false;
+    m_talk->peers().setPort(m_gateway->port());
+    return true;
 }
 
 CoreSnapshot Core::snapshot() const
@@ -159,6 +181,8 @@ CoreSnapshot Core::snapshot() const
     for (const auto &ip : lanIPv4Addresses())
         snap.remoteUrls.append(u"http://%1:%2/"_s.arg(ip).arg(snap.webPort));
     snap.warning = m_warning;
+    snap.talking = m_talk->talking();
+    snap.talkTargets = m_talk->targets();
     return snap;
 }
 
@@ -382,9 +406,53 @@ void Core::setWebPort(quint16 port)
             return;
         }
         qCInfo(lcCore) << "web remote now on port" << port;
+        m_talk->peers().setPort(m_gateway->port());
     }
     m_config.webPort = port;
     configChanged();
+}
+
+void Core::onClientsChanged()
+{
+    QList<TalkService::Listener> listeners;
+    QSet<int> present;
+    for (const auto &c : m_gateway->clients()) {
+        present.insert(c.connectionId);
+        listeners.append({c.connectionId, c.stationNumber});
+    }
+    for (const int id : m_talk->peers().ids()) {
+        if (!present.contains(id))
+            m_talk->peers().close(id);
+    }
+    m_talk->setListeners(listeners);
+    if (m_talk->talking())
+        sendTalkState(); // a remote may have changed station
+    schedulePublish();
+}
+
+void Core::setTalking(bool on, const QList<int> &stations)
+{
+    m_talk->setTalking(on, stations);
+    if (on)
+        sendTalkState(); // the targets may have changed while talking
+}
+
+void Core::setTalkInput(const QString &deviceName)
+{
+    m_talk->setInputDevice(deviceName);
+}
+
+void Core::sendTalkState()
+{
+    const bool on = m_talk->talking();
+    for (const auto &c : m_gateway->clients()) {
+        if (!c.v2)
+            continue;
+        m_gateway->sendToClient(c.connectionId, QJsonObject{
+            {"type"_L1, u"talk.state"_s},
+            {"active"_L1, on},
+            {"toMe"_L1, on && m_talk->reaches(c.stationNumber)}});
+    }
 }
 
 void Core::assignClientStation(int connectionId, std::optional<int> station)

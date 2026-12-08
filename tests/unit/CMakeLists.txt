@@ -28,6 +28,9 @@ adventally_add_test(tst_protocols)
 adventally_add_test(tst_adapters)
 target_link_libraries(tst_adapters PRIVATE adventally_testsupport)
 set_tests_properties(tst_adapters PROPERTIES TIMEOUT 120)
+adventally_add_test(tst_talk)
+target_link_libraries(tst_talk PRIVATE opus datachannel-static)
+set_tests_properties(tst_talk PROPERTIES TIMEOUT 90)
 set_tests_properties(tst_sourcemanager PROPERTIES TIMEOUT 60)
 
 # Integration test against the Node ATEM simulator (skipped if Node is missing).

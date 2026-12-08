@@ -4,7 +4,7 @@ project(AdvenTally
     VERSION 2.0.0
     DESCRIPTION "Tally lights, messaging and talkback for live video production"
     HOMEPAGE_URL "https://github.com/UmpquaRiver/AdvenTally"
-    LANGUAGES CXX)
+    LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -47,6 +47,7 @@ if(ADVENTALLY_FUZZ)
 endif()
 
 add_subdirectory(third_party)
+include(AudioDeps)
 add_subdirectory(src/core)
 add_subdirectory(src/app)
 add_subdirectory(tools/atem-probe)

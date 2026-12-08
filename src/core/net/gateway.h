@@ -77,6 +77,8 @@ public:
 
     /** Tell v2 clients the admin started or stopped talking (Phase 4). */
     void broadcastToV2(const QJsonObject &message);
+    /** Send one v2 message to one remote. @return false if it is gone or not v2. */
+    bool sendToClient(int connectionId, const QJsonObject &message);
 
     [[nodiscard]] QList<ClientInfo> clients() const;
 
@@ -89,6 +91,10 @@ signals:
     void operatorChat(int station, const QString &text);
     void operatorAck(qint64 messageId, int station);
     void clientsChanged();
+    /** Push-to-talk signaling (v2): the remote wants audio, answers, or adds an ICE candidate. */
+    void rtcRequested(int connectionId);
+    void rtcAnswer(int connectionId, const QString &sdp);
+    void rtcCandidate(int connectionId, const QString &candidate, const QString &mid);
 
 private:
     struct Client;

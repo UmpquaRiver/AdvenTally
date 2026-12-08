@@ -17,6 +17,7 @@ namespace adv {
 class ConfigStore;
 class MessageService;
 class SourceManager;
+class TalkService;
 
 /** Everything the admin UI shows, as one immutable value (safe across threads). */
 struct CoreSnapshot {
@@ -28,6 +29,8 @@ struct CoreSnapshot {
     quint16 webPort = 0;
     QStringList remoteUrls; ///< http://<lan-ip>:<port>/ for phones
     QString warning;        ///< e.g. config restored from backup
+    bool talking = false;   ///< push-to-talk is on
+    QList<int> talkTargets; ///< stations it goes to; empty: everyone
 };
 
 /**
@@ -59,6 +62,8 @@ public:
     [[nodiscard]] CoreSnapshot snapshot() const;
     [[nodiscard]] SourceManager &sources() { return *m_sources; }
     [[nodiscard]] quint16 webPort() const { return m_gateway->port(); }
+    /** Push-to-talk. Its level and device setters are safe from any thread. */
+    [[nodiscard]] TalkService &talk() { return *m_talk; }
 
     // ---- Commands -------------------------------------------------------
     Q_INVOKABLE void sendChatToAll(const QString &text);
@@ -99,6 +104,11 @@ public:
     /** Reconnect one source now. */
     Q_INVOKABLE void restartSource(const QString &id);
 
+    /** Push-to-talk on or off; `stations` empty: everyone. */
+    Q_INVOKABLE void setTalking(bool on, const QList<int> &stations);
+    /** Microphone by name (empty: the system default). */
+    Q_INVOKABLE void setTalkInput(const QString &deviceName);
+
 signals:
     /** Coalesced: at most one per event-loop pass. */
     void snapshotChanged(const adv::CoreSnapshot &snapshot);
@@ -108,6 +118,8 @@ signals:
 private:
     void onSourceChanged(const QString &id);
     void onInputsChanged(const QString &id);
+    void onClientsChanged();
+    void sendTalkState();
     void configChanged();
     void publish();
     void schedulePublish();
@@ -118,6 +130,7 @@ private:
     SourceManager *m_sources;
     MessageService *m_chat;
     Gateway *m_gateway;
+    TalkService *m_talk;
     QString m_warning;
     QTimer m_saveTimer;
     QTimer m_publishTimer;
